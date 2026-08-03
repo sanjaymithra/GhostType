@@ -1,0 +1,44 @@
+
+:root {
+  --surface-sage: #8FA695;
+  --shadow-raised: 0 8px 16px rgba(0,0,0,0.15);
+  --shadow-bevel: inset 0 2px 4px rgba(255,255,255,0.4);
+  --shadow-pressed: inset 0 4px 8px rgba(0,0,0,0.1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ghost-bubble {
+  width: 44px;
+  height: 44px;
+  background: var(--surface-sage);
+  border-radius: 999px;
+  box-shadow: var(--shadow-raised), var(--shadow-bevel);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  -webkit-app-region: no-drag;
+  transition: transform 0.1s;
+}
+
+.ghost-bubble:active {
+  cursor: grabbing;
+  box-shadow: var(--shadow-pressed);
+  transform: scale(0.95);
+}
+
+.ghost-svg {
+  width: 24px;
+  height: 24px;
+  fill: #FFFFFF;
+}

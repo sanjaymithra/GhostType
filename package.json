@@ -1,0 +1,58 @@
+{
+  "name": "ghosttype",
+  "version": "1.0.0",
+  "description": "GhostType - macOS UI Application Only",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --mac dmg"
+  },
+  "build": {
+    "appId": "com.ghosttype.app",
+    "productName": "GhostType",
+    "asar": true,
+    "asarUnpack": [
+      "type_unicode"
+    ],
+    "files": [
+      "**/*",
+      "!*.py",
+      "!*.patch",
+      "!*.log",
+      "!dist",
+      "!build/icon.iconset",
+      "!build/icon.png"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        "dmg"
+      ],
+      "icon": "build/icon.icns",
+      "hardenedRuntime": false,
+      "identity": "-",
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.inherit.plist"
+    },
+    "dmg": {
+      "title": "GhostType Installer",
+      "contents": [
+        {
+          "x": 130,
+          "y": 220,
+          "type": "file"
+        },
+        {
+          "x": 410,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    }
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^26.15.3"
+  }
+}
