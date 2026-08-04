@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>Ghost Type Panel</title>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+  <link href="panel.css" rel="stylesheet"/>
+</head>
+<body>
+
+  <div class="window-container">
+    
+    <!-- Custom Header / Titlebar -->
+    <header class="window-header">
+      <div class="header-left-spacer"></div>
+      <div class="brand">
+        <span class="brand-text">Ghost Type</span>
+      </div>
+      <div class="header-actions">
+        <button id="ai-assist-btn" aria-label="AI Assist" class="icon-btn" title="AI Assist">
+          <span class="material-symbols-outlined">auto_awesome</span>
+        </button>
+        <button id="settings-btn" aria-label="Settings" class="icon-btn" title="Keyboard Shortcuts">
+          <span class="material-symbols-outlined">settings</span>
+        </button>
+        <button id="theme-toggle-btn" class="icon-btn" title="Toggle Theme">
+          <span class="material-symbols-outlined">dark_mode</span>
+        </button>
+      </div>
+    </header>
+    
+    <!-- Main Content Area -->
+    <main class="main-content">
+      
+      <!-- Slots Grid -->
+      <div class="slots-grid" id="slots-container">
+        <div class="soft-card sage slot-card active" data-slot="0">
+          <div class="card-header">
+            <div class="icon-container"><span class="material-symbols-outlined">description</span></div>
+            <div style="flex: 1;">
+              <div class="card-title">Slot 01</div>
+              <div class="card-subtitle shortcut-text">⌘ M + ⌘ 1</div>
+            </div>
+            <span class="slot-status-badge ready">Ready</span>
+          </div>
+          <!-- Editor appears here when active -->
+          <div class="editor-container" style="display: block;">
+            <div class="editor-wrapper" style="display: flex; flex-direction: column;">
+              <textarea id="text-editor" class="editor-area inset-field" placeholder="Type or paste text here..." spellcheck="false"></textarea>
+              <div class="editor-meta-bar" style="display: flex; justify-content: flex-end; align-items: center; margin-top: 6px; padding: 0 4px;">
+                <span id="char-count-text" style="font-size: 11px; font-weight: 500; opacity: 0.8;">0 words • 0 chars</span>
+              </div>
+            </div>
+            <button id="primary-action-btn" class="primary-btn" style="margin-top: 10px;">
+              <span class="btn-text">Start Typing</span>
+              <span class="material-symbols-outlined btn-icon">keyboard_return</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="soft-card lavender slot-card" data-slot="1">
+          <div class="card-header">
+            <div class="icon-container"><span class="material-symbols-outlined">description</span></div>
+            <div style="flex: 1;">
+              <div class="card-title">Slot 02</div>
+              <div class="card-subtitle shortcut-text">⌘ M + ⌘ 2</div>
+            </div>
+            <span class="slot-status-badge ready">Ready</span>
+          </div>
+        </div>
+
+        <div class="soft-card cream slot-card" data-slot="2">
+          <div class="card-header">
+            <div class="icon-container"><span class="material-symbols-outlined">description</span></div>
+            <div style="flex: 1;">
+              <div class="card-title">Slot 03</div>
+              <div class="card-subtitle shortcut-text">⌘ M + ⌘ 3</div>
+            </div>
+            <span class="slot-status-badge ready">Ready</span>
+          </div>
+        </div>
+
+        <div class="soft-card sage slot-card" data-slot="3">
+          <div class="card-header">
+            <div class="icon-container"><span class="material-symbols-outlined">description</span></div>
+            <div style="flex: 1;">
+              <div class="card-title">Slot 04</div>
+              <div class="card-subtitle shortcut-text">⌘ M + ⌘ 4</div>
+            </div>
+            <span class="slot-status-badge ready">Ready</span>
+          </div>
+        </div>
+
+        <div class="soft-card lavender slot-card" data-slot="4">
+          <div class="card-header">
+            <div class="icon-container"><span class="material-symbols-outlined">description</span></div>
+            <div style="flex: 1;">
+              <div class="card-title">Slot 05</div>
+              <div class="card-subtitle shortcut-text">⌘ M + ⌘ 5</div>
+            </div>
+            <span class="slot-status-badge ready">Ready</span>
+          </div>
+        </div>
+      </div>
+
+    </main>
+    
+    <!-- Settings View (Slide-over drawer) -->
+    <section id="settings-view" class="settings-panel">
+      <div class="settings-header">
+        <button id="back-btn" class="icon-btn" title="Back to Editor">
+          <span class="material-symbols-outlined">arrow_back</span>
+        </button>
+        <h2 class="settings-title">Settings</h2>
+      </div>
+      
+      <div class="settings-body">
+        
+        <h3 class="settings-section-title">TYPING SPEED</h3>
+        <div class="settings-section">
+          <div class="list-row" style="border:none; flex-direction: column; align-items: stretch;">
+            <div class="row-info" style="flex-direction: row; justify-content: space-between;">
+              <span class="row-title">Words Per Second</span>
+              <span id="wps-value-text" class="shortcut-keys">0.5 WPS</span>
+            </div>
+            <input type="range" id="wps-slider" min="0.1" max="20" value="0.5" step="0.1"/>
+          </div>
+        </div>
+
+        <h3 class="settings-section-title">SHORTCUTS</h3>
+        <div class="settings-section">
+          <div class="list-row" data-slot-row="0">
+            <div class="row-info">
+              <span class="row-title">Slot 01</span>
+              <span class="row-desc">Text slot 1</span>
+            </div>
+            <div class="row-actions">
+              <span class="shortcut-keys">⌘ M + ⌘ 1</span>
+              <button class="secondary-btn edit-shortcut-btn" data-edit-slot="0" style="margin-left: 8px;">Edit</button>
+            </div>
+          </div>
+          <div class="list-row" data-slot-row="1">
+            <div class="row-info">
+              <span class="row-title">Slot 02</span>
+              <span class="row-desc">Text slot 2</span>
+            </div>
+            <div class="row-actions">
+              <span class="shortcut-keys">⌘ M + ⌘ 2</span>
+              <button class="secondary-btn edit-shortcut-btn" data-edit-slot="1" style="margin-left: 8px;">Edit</button>
+            </div>
+          </div>
+          <div class="list-row" data-slot-row="2">
+            <div class="row-info">
+              <span class="row-title">Slot 03</span>
+              <span class="row-desc">Text slot 3</span>
+            </div>
+            <div class="row-actions">
+              <span class="shortcut-keys">⌘ M + ⌘ 3</span>
+              <button class="secondary-btn edit-shortcut-btn" data-edit-slot="2" style="margin-left: 8px;">Edit</button>
+            </div>
+          </div>
+          <div class="list-row" data-slot-row="3">
+            <div class="row-info">
+              <span class="row-title">Slot 04</span>
+              <span class="row-desc">Text slot 4</span>
+            </div>
+            <div class="row-actions">
+              <span class="shortcut-keys">⌘ M + ⌘ 4</span>
+              <button class="secondary-btn edit-shortcut-btn" data-edit-slot="3" style="margin-left: 8px;">Edit</button>
+            </div>
+          </div>
+          <div class="list-row" data-slot-row="4">
+            <div class="row-info">
+              <span class="row-title">Slot 05</span>
+              <span class="row-desc">Text slot 5</span>
+            </div>
+            <div class="row-actions">
+              <span class="shortcut-keys">⌘ M + ⌘ 5</span>
+              <button class="secondary-btn edit-shortcut-btn" data-edit-slot="4" style="margin-left: 8px;">Edit</button>
+            </div>
+          </div>
+          <div class="list-row" data-slot-row="5">
+            <div class="row-info">
+              <span class="row-title">AI Response</span>
+              <span class="row-desc">Inject AI output</span>
+            </div>
+            <div class="row-actions">
+              <span class="shortcut-keys">⌘ M + ⌘ A</span>
+              <button class="secondary-btn edit-shortcut-btn" data-edit-slot="5" style="margin-left: 8px;">Edit</button>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="settings-section-title">AI ASSIST CONFIGURATION</h3>
+        <div class="settings-section">
+          <!-- AI Mode -->
+          <div class="list-row" style="flex-direction: column; align-items: stretch; border: none; padding-bottom: 0;">
+            <label class="row-title" style="margin-bottom:4px; font-size:13px;">MODE</label>
+            <select id="ai-mode-select" class="inset-field">
+              <option value="local">Local (Ollama)</option>
+              <option value="api">API (Cloud / Custom Provider)</option>
+            </select>
+          </div>
+          
+          <!-- Local Ollama Config -->
+          <div id="ai-local-config" class="list-row" style="flex-direction: column; align-items: stretch; border: none; padding-top: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <label class="row-title" style="font-size:13px;">OLLAMA MODEL</label>
+              <button type="button" id="ai-local-refresh-btn" class="secondary-btn" style="padding: 3px 8px; font-size: 11px; display: flex; align-items: center; gap: 4px;">
+                <span class="material-symbols-outlined" style="font-size: 13px;">refresh</span>
+                Refresh Models
+              </button>
+            </div>
+            
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <select id="ai-local-model-select" class="inset-field" style="margin-top: 0; flex: 1;">
+                <option value="">Checking installed models...</option>
+              </select>
+            </div>
+            <div style="margin-top: 8px;">
+              <input type="text" id="ai-local-model-input" class="inset-field" placeholder="Model tag, e.g. mistral:latest or llama3:8b" style="margin-top: 0;" />
+            </div>
+            
+            <!-- Helper text -->
+            <p class="row-desc" id="ai-local-helper-text" style="margin-top: 6px; font-size: 11px; line-height: 1.4;">
+              This list only shows models already downloaded on your device. Don't see any? Run <code class="esc-key-badge" style="padding: 1px 4px; font-size: 10px;">ollama pull &lt;model-name&gt;</code> in your terminal first — search for models that fit your device's specs before downloading.
+            </p>
+            <span id="ai-local-status-text" class="row-desc" style="display: none; font-size: 11px; color: #D9534F; font-weight: 500; margin-top: 4px;"></span>
+
+            <!-- Request Timeout -->
+            <div style="margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--surface-base);">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <label class="row-title" style="font-size:13px;">REQUEST TIMEOUT</label>
+                <span id="ai-local-timeout-display" class="row-desc" style="font-weight: 600; font-size: 12px;">120s</span>
+              </div>
+              <select id="ai-local-timeout-select" class="inset-field" style="margin-top: 0;">
+                <option value="60">60 seconds (Fast hardware)</option>
+                <option value="120" selected>120 seconds (Recommended)</option>
+                <option value="180">180 seconds (Large models / Cold load)</option>
+                <option value="300">300 seconds (5 minutes / Slower CPU)</option>
+              </select>
+              <span class="row-desc" style="margin-top: 4px; font-size: 11px;">Raise this if your local models take longer to load into memory on first run.</span>
+            </div>
+          </div>
+
+          <!-- API Provider Config -->
+          <div id="ai-api-config" style="display:none; padding: 12px 0;">
+            <!-- Provider Preset Dropdown -->
+            <div style="margin-bottom: 12px;">
+              <label class="row-title" style="font-size:13px;">PROVIDER PRESET</label>
+              <select id="ai-provider-select" class="inset-field">
+                <option value="openai">OpenAI (ChatGPT)</option>
+                <option value="anthropic">Anthropic (Claude)</option>
+                <option value="openrouter">OpenRouter</option>
+                <option value="groq">Groq</option>
+                <option value="deepseek">DeepSeek</option>
+                <option value="custom">Generic REST / Custom Provider</option>
+              </select>
+            </div>
+
+            <!-- API Key -->
+            <div style="margin-bottom: 12px;">
+              <div style="display: flex; justify-content: space-between; align-items: center;">
+                <label class="row-title" style="font-size:13px;">API KEY (SECURE / KEYCHAIN)</label>
+                <span id="ai-key-status" class="row-desc" style="display:none; font-size: 11px; font-weight: 600; color: #4A855F;">✓ Key Saved</span>
+              </div>
+              <input type="password" id="ai-api-key-input" class="inset-field" placeholder="Paste API Key" autocomplete="off" />
+            </div>
+
+            <!-- Model Selection -->
+            <div style="margin-bottom: 12px;">
+              <label class="row-title" style="font-size:13px;">MODEL</label>
+              <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+                <select id="ai-api-model-preset-select" class="inset-field" style="margin-top: 0; flex: 1;">
+                  <!-- Populated dynamically -->
+                </select>
+              </div>
+              <input type="text" id="ai-api-model-input" class="inset-field" placeholder="Model Name (e.g. gpt-4o)" style="margin-top: 0;" />
+            </div>
+
+            <!-- Test Connection Row -->
+            <div style="margin-bottom: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+              <button type="button" id="ai-test-connection-btn" class="secondary-btn" style="white-space: nowrap; font-size: 13px;">
+                <span class="material-symbols-outlined" style="font-size: 16px; vertical-align: middle; margin-right: 4px;">bolt</span>
+                Test Connection
+              </button>
+              <span id="ai-test-status" class="row-desc" style="font-size: 12px;"></span>
+            </div>
+
+            <!-- Advanced / Custom API Settings Collapsible -->
+            <div class="ai-advanced-section" style="margin-top: 8px;">
+              <button type="button" id="ai-advanced-toggle-btn" class="secondary-btn advanced-toggle-btn">
+                <span style="font-weight: 600;">Advanced / Custom API Settings</span>
+                <span id="ai-advanced-toggle-icon" class="material-symbols-outlined toggle-chevron">expand_more</span>
+              </button>
+
+              <div id="ai-advanced-container" class="advanced-container" style="display: none;">
+                <div style="margin-bottom: 12px;">
+                  <label class="row-title" style="font-size:13px;">ENDPOINT URL</label>
+                  <input type="text" id="ai-api-endpoint-input" class="inset-field" placeholder="https://api.openai.com/v1/chat/completions" />
+                </div>
+                <div style="margin-bottom: 12px;">
+                  <label class="row-title" style="font-size:13px;">REQUEST JSON TEMPLATE</label>
+                  <textarea id="ai-api-req-template" class="inset-field" rows="3" placeholder='{"model": "{{model}}", "messages": [{"role": "user", "content": "{{prompt}}"}]}'></textarea>
+                </div>
+                <div style="margin-bottom: 12px;">
+                  <label class="row-title" style="font-size:13px;">RESPONSE JSON PATH</label>
+                  <input type="text" id="ai-api-res-path" class="inset-field" placeholder="choices.0.message.content" />
+                </div>
+
+                <!-- Custom HTTP Headers -->
+                <div style="margin-bottom: 16px;">
+                  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <label class="row-title" style="font-size:13px;">CUSTOM HEADERS</label>
+                    <button type="button" id="ai-add-header-btn" class="secondary-btn" style="padding: 4px 10px; font-size: 12px;">+ Add Header</button>
+                  </div>
+                  <div id="ai-headers-list" class="headers-list">
+                    <!-- Dynamic header key-value rows -->
+                  </div>
+                </div>
+
+                <!-- Copyable Setup-Help Prompt -->
+                <div class="ai-help-card">
+                  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; gap: 8px;">
+                    <div class="row-info" style="flex: 1;">
+                      <span class="row-title" style="font-size: 13px;">Not sure what to enter?</span>
+                      <span class="row-desc" style="font-size: 11px;">Copy this prompt to ask ChatGPT or Claude to configure your custom provider.</span>
+                    </div>
+                    <button type="button" id="ai-copy-prompt-btn" class="secondary-btn" style="padding: 6px 10px; font-size: 12px; white-space: nowrap;">
+                      <span class="material-symbols-outlined" style="font-size: 14px; vertical-align: middle; margin-right: 4px;">content_copy</span>
+                      <span id="ai-copy-btn-label">Copy Prompt</span>
+                    </button>
+                  </div>
+                  <pre id="ai-help-prompt-text" class="ai-prompt-preview font-code-label">I want to configure my custom AI provider in GhostType (a desktop tool that connects to any LLM via REST).
+
+Please provide the exact values for these 4 fields:
+1. Endpoint URL (full POST endpoint)
+2. Request JSON Template (use {{model}} and {{prompt}} as placeholders)
+3. Response JSON Path (dot-notation to extract output text, e.g. "choices.0.message.content" or "content.0.text")
+4. Custom HTTP Headers (e.g. Authorization or custom API version keys)
+
+My provider is: [Insert Provider Name here]</pre>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <h3 class="settings-section-title">PAUSE / RESUME</h3>
+        <div class="settings-section">
+          <div class="list-row" id="pause-shortcut-row">
+            <div class="row-info">
+              <span class="row-title">Pause / Resume Typing</span>
+              <span class="row-desc">Freeze and continue at exact character</span>
+            </div>
+            <div class="row-actions">
+              <span id="pause-shortcut-display" class="shortcut-keys">⌘ ⌥ P</span>
+              <button class="secondary-btn" id="pause-shortcut-edit-btn" style="margin-left: 8px;">Edit</button>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="settings-section-title">SPEED SHORTCUT</h3>
+        <div class="settings-section">
+          <div class="list-row" id="speed-modifier-row">
+            <div class="row-info">
+              <span class="row-title">Speed Modifier + [0-9]</span>
+              <span class="row-desc">Hold modifier + 1-9 (10%-90%) or 0 (100%)</span>
+            </div>
+            <div class="row-actions">
+              <span id="speed-modifier-display" class="shortcut-keys">⌥ + [0-9]</span>
+              <button class="secondary-btn" id="speed-modifier-edit-btn" style="margin-left: 8px;">Edit</button>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="settings-section-title">HIDE / SHOW</h3>
+        <div class="settings-section">
+          <div class="list-row" id="hide-shortcut-row">
+            <div class="row-info">
+              <span class="row-title">Hide / Show App</span>
+              <span class="row-desc">Toggle ghost icon &amp; panel</span>
+            </div>
+            <div class="row-actions">
+              <span id="hide-shortcut-display" class="shortcut-keys">⌘ ⌥ H</span>
+              <button class="secondary-btn" id="hide-shortcut-edit-btn" style="margin-left: 8px;">Edit</button>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="settings-section-title">BACKGROUND PERSISTENCE</h3>
+        <div class="settings-section">
+          <div class="list-row" id="autolaunch-row">
+            <div class="row-info">
+              <span class="row-title">Auto-Relaunch / Keep Alive</span>
+              <span class="row-desc">Keep GhostType running if killed or closed by other apps</span>
+            </div>
+            <div class="row-actions">
+              <label class="toggle-switch">
+                <input type="checkbox" id="autolaunch-toggle" checked />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 10px; margin-top: 18px;">
+          <button id="restore-btn" class="secondary-btn" style="flex: 1;">Restore Defaults</button>
+          <button id="quit-app-btn" class="secondary-btn" style="flex: 1; color: #cf222e; border-color: rgba(207, 34, 46, 0.25);">Quit GhostType</button>
+        </div>
+      </div>
+    </section>
+    
+    <!-- AI Assist View (Slide-over drawer) -->
+    <section id="ai-assist-view" class="settings-panel">
+      <div class="settings-header">
+        <button id="ai-back-btn" class="icon-btn" title="Back to Editor">
+          <span class="material-symbols-outlined">arrow_back</span>
+        </button>
+        <h2 class="settings-title">AI Assist</h2>
+      </div>
+      
+      <div class="settings-body" id="ai-assist-body">
+        
+        <!-- Prompt input card -->
+        <div class="soft-card cream" id="ai-prompt-card">
+          <textarea id="ai-prompt-input" class="inset-field" placeholder="Ask AI anything..." spellcheck="false" style="width: 100%; resize: none;"></textarea>
+          <div class="ai-prompt-actions">
+            <span id="ai-status-text" class="card-subtitle" style="display:none;">Generating...</span>
+            <button id="ai-generate-btn" class="primary-btn" style="width: auto;">
+              <span class="btn-text">Generate</span>
+              <span class="material-symbols-outlined btn-icon">auto_awesome</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Output area — prominent card filling remaining vertical space -->
+        <div class="soft-card cream" id="ai-output-card">
+          <div class="ai-output-header">
+            <span class="ai-output-label">RESPONSE</span>
+            <div id="ai-selection-popover">
+              <span class="card-subtitle" style="font-size:12px; margin-right:4px;">Move to:</span>
+              <button class="ai-popover-slot-btn" data-slot="0" title="Move to Slot 1">01</button>
+              <button class="ai-popover-slot-btn" data-slot="1" title="Move to Slot 2">02</button>
+              <button class="ai-popover-slot-btn" data-slot="2" title="Move to Slot 3">03</button>
+              <button class="ai-popover-slot-btn" data-slot="3" title="Move to Slot 4">04</button>
+              <button class="ai-popover-slot-btn" data-slot="4" title="Move to Slot 5">05</button>
+            </div>
+          </div>
+          <div id="ai-output-container">
+            <div id="ai-output-text" class="placeholder">AI response will appear here...</div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+    
+    <!-- Esc to stop toast pill -->
+    <div id="esc-hint-pill" class="esc-hint-pill" style="display: none;">
+      <span class="esc-key-badge">Esc</span>
+      <span class="esc-hint-text">Press Esc to stop</span>
+    </div>
+
+    <!-- Footer / Status Bar -->
+    <footer class="window-footer">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span id="status-dot" style="width:8px; height:8px; border-radius:50%; background:var(--accent);"></span>
+        <span id="status-text" class="status-label">Ready</span>
+      </div>
+    </footer>
+
+    <!-- Permission Setup Modal Overlay -->
+    <div id="permission-modal" class="settings-panel" style="z-index: 100;">
+      <div class="settings-header">
+        <span class="material-symbols-outlined" style="color:#e06c75;">security</span>
+        <h3 class="settings-title">Permission Required</h3>
+      </div>
+      <div class="settings-body soft-card cream" style="margin: 20px;">
+        <p class="card-subtitle">macOS requires Accessibility permission to type text.</p>
+        <ol style="margin-left: 20px; font-size: 13px; color: var(--on-surface-muted);">
+          <li>Open System Settings.</li>
+          <li>Go to Privacy & Security > Accessibility.</li>
+          <li>Turn on Ghost Type.</li>
+        </ol>
+        <button id="open-settings-btn" class="secondary-btn" style="margin-top:16px;">Open Settings</button>
+        <button id="check-permission-btn" class="primary-btn" style="margin-top:8px;">Check Again</button>
+        <button id="cancel-permission-btn" class="secondary-btn" style="margin-top:8px; background: transparent; box-shadow: none;">Cancel</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- JavaScript -->
+  <script src="panel.js"></script>
+</body>
+</html>
