@@ -374,12 +374,18 @@ function setSpeedDecile(decile) {
   sendToAllWindows('speed-updated', newWPS, Math.round(fraction * 100));
 }
 
-let typeUnicodeBin = path.join(__dirname, 'type_unicode');
-if (!fs.existsSync(typeUnicodeBin)) {
-  const unpackedBin = path.join(process.resourcesPath, 'app.asar.unpacked', 'type_unicode');
-  if (fs.existsSync(unpackedBin)) {
-    typeUnicodeBin = unpackedBin;
+function getTypeUnicodeBin() {
+  if (app.isPackaged) {
+    const unpacked = path.join(process.resourcesPath, 'app.asar.unpacked', 'type_unicode');
+    if (fs.existsSync(unpacked)) {
+      return unpacked;
+    }
   }
+  const localBin = path.join(__dirname, 'type_unicode');
+  if (fs.existsSync(localBin)) {
+    return localBin;
+  }
+  return path.join(process.resourcesPath, 'app.asar.unpacked', 'type_unicode');
 }
 
 function safeWriteToProcess(proc, data) {
@@ -434,12 +440,25 @@ async function startTyping(text, slotIndex, startIndex = 0) {
   const chars = Array.from(normalizedText);
 
   try {
-    typingProcess = spawn(typeUnicodeBin, [], { stdio: ['pipe', 'pipe', 'inherit'] });
+    const binPath = getTypeUnicodeBin();
+    console.log(`[GhostType] Spawning type_unicode binary: ${binPath}`);
+    typingProcess = spawn(binPath, [], { stdio: ['pipe', 'pipe', 'pipe'] });
+    
     typingProcess.on('error', (err) => {
-      console.error("[GhostType] type_unicode process error:", err);
+      console.error("[GhostType] type_unicode process spawn error:", err);
     });
+    typingProcess.on('exit', (code, signal) => {
+      console.log(`[GhostType] type_unicode exited with code=${code}, signal=${signal}`);
+    });
+    if (typingProcess.stderr) {
+      typingProcess.stderr.on('data', (d) => {
+        console.error(`[GhostType] type_unicode stderr: ${d.toString().trim()}`);
+      });
+    }
     if (typingProcess.stdin) {
-      typingProcess.stdin.on('error', () => {});
+      typingProcess.stdin.on('error', (err) => {
+        console.error("[GhostType] type_unicode stdin error:", err);
+      });
     }
 
     for (let i = startIndex; i < chars.length; i++) {
