@@ -110,6 +110,13 @@ function createPanelWindow() {
   // Center panel on first load
   panelWindow.center();
 
+  panelWindow.on('focus', () => {
+    if (process.platform === 'darwin' && panelWindow && !panelWindow.isDestroyed()) {
+      const isTrusted = systemPreferences.isTrustedAccessibilityClient(false);
+      panelWindow.webContents.send('accessibility-status-changed', isTrusted);
+    }
+  });
+
   panelWindow.on('closed', () => {
     panelWindow = null;
   });
@@ -200,6 +207,20 @@ ipcMain.on('open-system-settings', () => {
   if (process.platform === 'darwin') {
     shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility');
   }
+});
+
+ipcMain.on('relaunch-app', () => {
+  app.relaunch();
+  app.exit(0);
+});
+
+ipcMain.handle('get-app-info', () => {
+  return {
+    isPackaged: app.isPackaged,
+    name: app.name || 'GhostType',
+    appPath: app.getAppPath(),
+    execPath: process.execPath
+  };
 });
 
 // Global state for typing engine operations
@@ -856,6 +877,10 @@ app.whenReady().then(() => {
     }
     if (!panelWindow || panelWindow.isDestroyed()) {
       createPanelWindow();
+    }
+    if (process.platform === 'darwin' && panelWindow && !panelWindow.isDestroyed()) {
+      const isTrusted = systemPreferences.isTrustedAccessibilityClient(false);
+      panelWindow.webContents.send('accessibility-status-changed', isTrusted);
     }
   });
 });

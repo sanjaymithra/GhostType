@@ -389,6 +389,20 @@ My provider is: [Insert Provider Name here]</pre>
           </div>
         </div>
 
+        <h3 class="settings-section-title">ACCESSIBILITY PERMISSION</h3>
+        <div class="settings-section">
+          <div class="list-row" id="permission-settings-row">
+            <div class="row-info">
+              <span class="row-title">Keystroke Injection</span>
+              <span class="row-desc">Required to simulate keyboard input</span>
+            </div>
+            <div class="row-actions" style="display: flex; align-items: center; gap: 8px;">
+              <span id="permission-status-text" class="status-badge missing font-code-label">⚠ PERMISSION MISSING</span>
+              <button class="secondary-btn" id="fix-permission-btn">Configure</button>
+            </div>
+          </div>
+        </div>
+
         <h3 class="settings-section-title">BACKGROUND PERSISTENCE</h3>
         <div class="settings-section">
           <div class="list-row" id="autolaunch-row">
@@ -474,18 +488,26 @@ My provider is: [Insert Provider Name here]</pre>
     <div id="permission-modal" class="settings-panel" style="z-index: 100;">
       <div class="settings-header">
         <span class="material-symbols-outlined" style="color:#e06c75;">security</span>
-        <h3 class="settings-title">Permission Required</h3>
+        <h3 class="settings-title">Accessibility Permission</h3>
       </div>
       <div class="settings-body soft-card cream" style="margin: 20px;">
-        <p class="card-subtitle">macOS requires Accessibility permission to type text.</p>
-        <ol style="margin-left: 20px; font-size: 13px; color: var(--on-surface-muted);">
-          <li>Open System Settings.</li>
-          <li>Go to Privacy & Security > Accessibility.</li>
-          <li>Turn on Ghost Type.</li>
+        <div id="permission-modal-status" style="margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+          <span id="permission-modal-badge" class="status-badge missing font-code-label">⚠ PERMISSION MISSING</span>
+        </div>
+        <p class="card-subtitle">macOS requires Accessibility permission to type virtual keystrokes into other apps.</p>
+        <ol style="margin-left: 20px; font-size: 13px; color: var(--on-surface-muted); line-height: 1.6; margin-top: 8px;">
+          <li>Click <strong>Open System Settings</strong> below.</li>
+          <li>Under <strong>Privacy & Security → Accessibility</strong>, turn on <strong id="perm-app-name-label">GhostType</strong>.</li>
+          <li>If already on, toggle it off and on again, then click <strong>Check Again</strong>.</li>
         </ol>
-        <button id="open-settings-btn" class="secondary-btn" style="margin-top:16px;">Open Settings</button>
-        <button id="check-permission-btn" class="primary-btn" style="margin-top:8px;">Check Again</button>
-        <button id="cancel-permission-btn" class="secondary-btn" style="margin-top:8px; background: transparent; box-shadow: none;">Cancel</button>
+        <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px;">
+          <button id="open-settings-btn" class="primary-btn">Open System Settings</button>
+          <div style="display: flex; gap: 8px;">
+            <button id="check-permission-btn" class="secondary-btn" style="flex: 1;">Check Again</button>
+            <button id="relaunch-app-btn" class="secondary-btn" style="flex: 1;" title="Restart GhostType if macOS TCC requires relaunch">Relaunch App</button>
+          </div>
+          <button id="cancel-permission-btn" class="secondary-btn" style="background: transparent; box-shadow: none; border-color: transparent;">Close</button>
+        </div>
       </div>
     </div>
   </div>

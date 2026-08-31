@@ -11,6 +11,9 @@ contextBridge.exposeInMainWorld('ghostTypeAPI', {
   checkAccessibility: () => ipcRenderer.invoke('check-accessibility'),
   requestAccessibility: () => ipcRenderer.invoke('request-accessibility'),
   openSystemSettings: () => ipcRenderer.send('open-system-settings'),
+  relaunchApp: () => ipcRenderer.send('relaunch-app'),
+  getAppInfo: () => ipcRenderer.invoke('get-app-info'),
+  onAccessibilityStatusChanged: (callback) => ipcRenderer.on('accessibility-status-changed', (event, isGranted) => callback(isGranted)),
 
   // Global Keyboard Typing APIs
   registerGlobalShortcuts: (slots) => ipcRenderer.send('register-shortcuts', slots),

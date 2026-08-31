@@ -64,9 +64,13 @@ const elements = {
   // Permission UI elements
   permissionModal: document.getElementById('permission-modal'),
   permissionStatusText: document.getElementById('permission-status-text'),
+  permissionModalBadge: document.getElementById('permission-modal-badge'),
+  permAppNameLabel: document.getElementById('perm-app-name-label'),
+  fixPermissionBtn: document.getElementById('fix-permission-btn'),
   cancelPermissionBtn: document.getElementById('cancel-permission-btn'),
   openSettingsBtn: document.getElementById('open-settings-btn'),
   checkPermissionBtn: document.getElementById('check-permission-btn'),
+  relaunchAppBtn: document.getElementById('relaunch-app-btn'),
 
   // Typing Speed UI elements
   wpsSlider: document.getElementById('wps-slider'),
@@ -111,6 +115,32 @@ function init() {
   }
   setupEventListeners();
   checkAccessibilityPermission(); // Run permission check on boot
+
+  // Populate dynamic app name in permission dialog (e.g. GhostType in production vs Electron in dev)
+  if (window.ghostTypeAPI && window.ghostTypeAPI.getAppInfo) {
+    window.ghostTypeAPI.getAppInfo().then((info) => {
+      if (info && elements.permAppNameLabel) {
+        elements.permAppNameLabel.textContent = info.isPackaged ? 'GhostType' : 'Electron';
+      }
+    }).catch(() => {});
+  }
+
+  // Auto-refresh permission state whenever window regains OS focus
+  window.addEventListener('focus', () => {
+    checkAccessibilityPermission();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      checkAccessibilityPermission();
+    }
+  });
+
+  // Listen for push notifications from main process
+  if (window.ghostTypeAPI && window.ghostTypeAPI.onAccessibilityStatusChanged) {
+    window.ghostTypeAPI.onAccessibilityStatusChanged((isGranted) => {
+      updateAccessibilityStatusUI(isGranted);
+    });
+  }
   
   // Register initial shortcuts globally in main process
   registerShortcutsWithMainProcess();
@@ -921,14 +951,55 @@ function handleShortcutRecord(e) {
 }
 
 // macOS Permission Management Methods
+let permissionPollInterval = null;
+
+function startPermissionPolling() {
+  stopPermissionPolling();
+  permissionPollInterval = setInterval(async () => {
+    const isGranted = await checkAccessibilityPermission();
+    if (isGranted) {
+      stopPermissionPolling();
+      setTimeout(() => {
+        hidePermissionModal();
+      }, 700);
+    }
+  }, 1000);
+}
+
+function stopPermissionPolling() {
+  if (permissionPollInterval) {
+    clearInterval(permissionPollInterval);
+    permissionPollInterval = null;
+  }
+}
+
 function updateAccessibilityStatusUI(isGranted) {
   state.hasAccessibility = isGranted;
+  
   if (isGranted) {
-    if (elements.permissionStatusText) elements.permissionStatusText.textContent = "✓ PERMISSION ENABLED";
-    if (elements.permissionStatusText) elements.permissionStatusText.className = "status-badge granted font-code-label";
+    if (elements.permissionStatusText) {
+      elements.permissionStatusText.textContent = "✓ PERMISSION ENABLED";
+      elements.permissionStatusText.className = "status-badge granted font-code-label";
+    }
+    if (elements.permissionModalBadge) {
+      elements.permissionModalBadge.textContent = "✓ PERMISSION ENABLED";
+      elements.permissionModalBadge.className = "status-badge granted font-code-label";
+    }
+    if (elements.fixPermissionBtn) {
+      elements.fixPermissionBtn.textContent = "View";
+    }
   } else {
-    if (elements.permissionStatusText) elements.permissionStatusText.textContent = "⚠ PERMISSION MISSING";
-    if (elements.permissionStatusText) elements.permissionStatusText.className = "status-badge missing font-code-label";
+    if (elements.permissionStatusText) {
+      elements.permissionStatusText.textContent = "⚠ PERMISSION MISSING";
+      elements.permissionStatusText.className = "status-badge missing font-code-label";
+    }
+    if (elements.permissionModalBadge) {
+      elements.permissionModalBadge.textContent = "⚠ PERMISSION MISSING";
+      elements.permissionModalBadge.className = "status-badge missing font-code-label";
+    }
+    if (elements.fixPermissionBtn) {
+      elements.fixPermissionBtn.textContent = "Configure";
+    }
   }
 }
 
@@ -943,11 +1014,17 @@ async function checkAccessibilityPermission() {
 
 async function showPermissionModal() {
   await checkAccessibilityPermission();
-  elements.permissionModal.classList.add('active');
+  if (elements.permissionModal) {
+    elements.permissionModal.classList.add('active');
+  }
+  startPermissionPolling();
 }
 
 function hidePermissionModal() {
-  elements.permissionModal.classList.remove('active');
+  stopPermissionPolling();
+  if (elements.permissionModal) {
+    elements.permissionModal.classList.remove('active');
+  }
 }
 
 // Start Typing Action (with Start/Stop/Resume toggle support)
@@ -1123,6 +1200,10 @@ function setupEventListeners() {
     elements.cancelPermissionBtn.addEventListener('click', hidePermissionModal);
   }
 
+  if (elements.fixPermissionBtn) {
+    elements.fixPermissionBtn.addEventListener('click', showPermissionModal);
+  }
+
   if (elements.openSettingsBtn) {
     elements.openSettingsBtn.addEventListener('click', () => {
       if (window.ghostTypeAPI) {
@@ -1139,6 +1220,14 @@ function setupEventListeners() {
         setTimeout(() => {
           hidePermissionModal();
         }, 500);
+      }
+    });
+  }
+
+  if (elements.relaunchAppBtn) {
+    elements.relaunchAppBtn.addEventListener('click', () => {
+      if (window.ghostTypeAPI && window.ghostTypeAPI.relaunchApp) {
+        window.ghostTypeAPI.relaunchApp();
       }
     });
   }
