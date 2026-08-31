@@ -66,6 +66,10 @@ const elements = {
   permissionStatusText: document.getElementById('permission-status-text'),
   permissionModalBadge: document.getElementById('permission-modal-badge'),
   permAppNameLabel: document.getElementById('perm-app-name-label'),
+  stalePermissionNotice: document.getElementById('stale-permission-notice'),
+  copyInstructionsBtn: document.getElementById('copy-instructions-btn'),
+  copyBtnLabel: document.getElementById('copy-btn-label'),
+  copyBtnIcon: document.getElementById('copy-btn-icon'),
   fixPermissionBtn: document.getElementById('fix-permission-btn'),
   cancelPermissionBtn: document.getElementById('cancel-permission-btn'),
   openSettingsBtn: document.getElementById('open-settings-btn'),
@@ -952,6 +956,7 @@ function handleShortcutRecord(e) {
 
 // macOS Permission Management Methods
 let permissionPollInterval = null;
+let failedCheckCount = 0;
 
 function startPermissionPolling() {
   stopPermissionPolling();
@@ -977,6 +982,10 @@ function updateAccessibilityStatusUI(isGranted) {
   state.hasAccessibility = isGranted;
   
   if (isGranted) {
+    failedCheckCount = 0;
+    if (elements.stalePermissionNotice) {
+      elements.stalePermissionNotice.style.display = 'none';
+    }
     if (elements.permissionStatusText) {
       elements.permissionStatusText.textContent = "✓ PERMISSION ENABLED";
       elements.permissionStatusText.className = "status-badge granted font-code-label";
@@ -1000,12 +1009,25 @@ function updateAccessibilityStatusUI(isGranted) {
     if (elements.fixPermissionBtn) {
       elements.fixPermissionBtn.textContent = "Configure";
     }
+    // Show stale permission troubleshooting notice after 2+ failed checks
+    if (elements.stalePermissionNotice) {
+      if (failedCheckCount >= 2) {
+        elements.stalePermissionNotice.style.display = 'block';
+      } else {
+        elements.stalePermissionNotice.style.display = 'none';
+      }
+    }
   }
 }
 
-async function checkAccessibilityPermission() {
+async function checkAccessibilityPermission(isManual = false) {
   if (window.ghostTypeAPI && window.ghostTypeAPI.checkAccessibility) {
     const isGranted = await window.ghostTypeAPI.checkAccessibility();
+    if (isGranted) {
+      failedCheckCount = 0;
+    } else if (isManual) {
+      failedCheckCount++;
+    }
     updateAccessibilityStatusUI(isGranted);
     return isGranted;
   }
@@ -1215,11 +1237,30 @@ function setupEventListeners() {
 
   if (elements.checkPermissionBtn) {
     elements.checkPermissionBtn.addEventListener('click', async () => {
-      const isGranted = await checkAccessibilityPermission();
+      const isGranted = await checkAccessibilityPermission(true);
       if (isGranted) {
         setTimeout(() => {
           hidePermissionModal();
         }, 500);
+      }
+    });
+  }
+
+  if (elements.copyInstructionsBtn) {
+    elements.copyInstructionsBtn.addEventListener('click', async () => {
+      const appName = (elements.permAppNameLabel && elements.permAppNameLabel.textContent) || 'GhostType';
+      const instructions = `macOS Accessibility Permission Reset Instructions for ${appName}:\n1. Open System Settings → Privacy & Security → Accessibility.\n2. Select ${appName} in the list.\n3. Click the minus (−) button to remove it completely from the list (do not just toggle it off).\n4. Reopen/Relaunch ${appName} and grant permission when prompted.`;
+      
+      try {
+        await navigator.clipboard.writeText(instructions);
+        if (elements.copyBtnLabel) elements.copyBtnLabel.textContent = "Copied to Clipboard!";
+        if (elements.copyBtnIcon) elements.copyBtnIcon.textContent = "check";
+        setTimeout(() => {
+          if (elements.copyBtnLabel) elements.copyBtnLabel.textContent = "Copy Instructions";
+          if (elements.copyBtnIcon) elements.copyBtnIcon.textContent = "content_copy";
+        }, 2000);
+      } catch (err) {
+        console.warn('Failed to copy instructions:', err);
       }
     });
   }

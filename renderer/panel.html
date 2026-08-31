@@ -500,6 +500,31 @@ My provider is: [Insert Provider Name here]</pre>
           <li>Under <strong>Privacy & Security → Accessibility</strong>, turn on <strong id="perm-app-name-label">GhostType</strong>.</li>
           <li>If already on, toggle it off and on again, then click <strong>Check Again</strong>.</li>
         </ol>
+
+        <!-- Stale Permission Troubleshooting Card (appears after repeated failed checks) -->
+        <div id="stale-permission-notice" style="display: none; margin-top: 14px; padding: 12px; border-radius: 8px; background: rgba(224, 108, 117, 0.08); border: 1px solid rgba(224, 108, 117, 0.25);">
+          <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 6px;">
+            <span class="material-symbols-outlined" style="font-size: 16px; color: #e06c75;">info</span>
+            <span style="font-size: 12px; font-weight: 600; color: #e06c75;">Still not detected?</span>
+          </div>
+          <p style="font-size: 12px; line-height: 1.5; color: var(--on-surface-muted); margin-bottom: 8px;">
+            This can happen after reinstalling or rebuilding GhostType because macOS keeps a stale permission entry tied to the previous build's signature.
+          </p>
+          <div style="font-size: 12px; line-height: 1.5; color: var(--on-surface-muted); margin-bottom: 10px;">
+            <strong>Fix:</strong>
+            <ol style="margin-left: 18px; margin-top: 4px; line-height: 1.5;">
+              <li>Open <strong>System Settings → Privacy & Security → Accessibility</strong>.</li>
+              <li>Select <strong>GhostType</strong> in the list.</li>
+              <li>Click the <strong>minus (−)</strong> button to remove it completely (don't just toggle off).</li>
+              <li>Click <strong>Relaunch App</strong> below and grant permission when prompted.</li>
+            </ol>
+          </div>
+          <button id="copy-instructions-btn" class="secondary-btn" style="width: 100%; font-size: 11px; padding: 6px 10px; display: flex; align-items: center; justify-content: center; gap: 4px;">
+            <span id="copy-btn-icon" class="material-symbols-outlined" style="font-size: 14px;">content_copy</span>
+            <span id="copy-btn-label">Copy Instructions</span>
+          </button>
+        </div>
+
         <div style="display: flex; flex-direction: column; gap: 8px; margin-top: 16px;">
           <button id="open-settings-btn" class="primary-btn">Open System Settings</button>
           <div style="display: flex; gap: 8px;">
