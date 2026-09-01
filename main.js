@@ -110,6 +110,14 @@ function createPanelWindow() {
   // Center panel on first load
   panelWindow.center();
 
+  // Route any external link clicks to the user's default browser
+  panelWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://') || url.startsWith('http://')) {
+      shell.openExternal(url);
+    }
+    return { action: 'deny' };
+  });
+
   panelWindow.on('focus', () => {
     if (process.platform === 'darwin' && panelWindow && !panelWindow.isDestroyed()) {
       const isTrusted = systemPreferences.isTrustedAccessibilityClient(false);
@@ -209,15 +217,15 @@ ipcMain.on('open-system-settings', () => {
   }
 });
 
+ipcMain.on('open-external-url', (event, url) => {
+  if (url && (url.startsWith('https://') || url.startsWith('http://'))) {
+    shell.openExternal(url);
+  }
+});
+
 ipcMain.on('relaunch-app', () => {
   app.relaunch();
   app.exit(0);
-});
-
-ipcMain.on('open-external', (event, url) => {
-  if (url && typeof url === 'string' && (url.startsWith('https://') || url.startsWith('http://'))) {
-    shell.openExternal(url);
-  }
 });
 
 ipcMain.handle('get-app-info', () => {

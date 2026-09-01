@@ -1,14 +1,5 @@
 // Ghost Type Panel Renderer Process Logic
 
-// Creator & Ownership Metadata
-const CREATOR_CONFIG = {
-  name: "Sanjay Mithra",
-  github: "https://github.com/sanjaymithra",
-  linkedin: "https://www.linkedin.com/in/sanjay-mithra/",
-  tagline: "Engineered by Sanjay Mithra",
-  version: "1.0.0"
-};
-
 // Default values for the 6 slots (5 standard slots + AI Response slot)
 const DEFAULT_SLOTS = [
   {
@@ -1282,17 +1273,19 @@ function setupEventListeners() {
     });
   }
 
-  // Creator Social / External Links Listener
-  document.addEventListener('click', (e) => {
-    const target = e.target.closest('[data-external-url]');
-    if (target) {
-      const url = target.getAttribute('data-external-url');
-      if (url && window.ghostTypeAPI && window.ghostTypeAPI.openExternal) {
-        window.ghostTypeAPI.openExternal(url);
-      } else if (url) {
-        window.open(url, '_blank');
+  // Handle external creator credit links cleanly through shell.openExternal
+  document.querySelectorAll('.creator-link').forEach(link => {
+    link.addEventListener('click', (e) => {
+      e.preventDefault();
+      const href = link.getAttribute('href');
+      if (href) {
+        if (window.ghostTypeAPI && window.ghostTypeAPI.openExternal) {
+          window.ghostTypeAPI.openExternal(href);
+        } else {
+          window.open(href, '_blank');
+        }
       }
-    }
+    });
   });
 
   // Typing Speed WPS Slider dragging listener
