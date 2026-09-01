@@ -214,6 +214,12 @@ ipcMain.on('relaunch-app', () => {
   app.exit(0);
 });
 
+ipcMain.on('open-external', (event, url) => {
+  if (url && typeof url === 'string' && (url.startsWith('https://') || url.startsWith('http://'))) {
+    shell.openExternal(url);
+  }
+});
+
 ipcMain.handle('get-app-info', () => {
   return {
     isPackaged: app.isPackaged,

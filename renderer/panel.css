@@ -714,8 +714,8 @@ textarea.inset-field {
 
 /* Polish: footer consistent spacing */
 .window-footer {
-  justify-content: flex-start;
-  padding: 0 20px;
+  justify-content: space-between;
+  padding: 0 16px;
 }
 
 /* Esc to stop toast pill */
@@ -900,4 +900,218 @@ textarea.inset-field {
 
 .toggle-switch input:checked + .toggle-slider:before {
   transform: translateX(18px);
+}
+
+/* ==========================================================================
+   Creator Watermark & Signature System (Engineered by Sanjay Mithra)
+   ========================================================================== */
+
+/* Subtle ambient background watermark */
+.creator-ambient-watermark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.creator-ambient-watermark .watermark-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 56px;
+  transform: rotate(-18deg) scale(1.1);
+  opacity: 0.022;
+  transition: opacity 0.3s ease;
+}
+
+[data-theme="dark"] .creator-ambient-watermark .watermark-grid {
+  opacity: 0.035;
+}
+
+.creator-ambient-watermark .watermark-item {
+  font-family: var(--font-code, 'SF Mono', 'Menlo', monospace);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: 0.4em;
+  color: var(--on-surface);
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-align: center;
+}
+
+/* Footer Creator Badge */
+.footer-creator-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--on-surface-muted);
+  user-select: none;
+}
+
+.footer-creator-text {
+  font-size: 11px;
+  color: var(--on-surface-muted);
+}
+
+.footer-creator-text .creator-highlight {
+  font-weight: 600;
+  color: var(--on-surface);
+  letter-spacing: -0.01em;
+}
+
+.footer-creator-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.creator-link-chip {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-surface-muted);
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  line-height: 1;
+}
+
+.creator-link-chip:hover {
+  color: var(--on-surface);
+  background: rgba(0, 0, 0, 0.06);
+  border-color: var(--border-subtle);
+  transform: translateY(-1px);
+}
+
+[data-theme="dark"] .creator-link-chip:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* Settings Creator Profile Card */
+.creator-profile-card {
+  padding: 12px 14px;
+  background: var(--surface-cream, #ffffff);
+  border-radius: var(--radius-md, 12px);
+  box-shadow: var(--shadow-raised);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.creator-profile-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.creator-avatar-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #4A855F, #3B6B4C);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.04em;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+  flex-shrink: 0;
+}
+
+.creator-profile-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.creator-app-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.creator-app-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--on-surface);
+}
+
+.creator-version-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--on-surface-muted);
+}
+
+[data-theme="dark"] .creator-version-tag {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.creator-signature-by {
+  font-size: 11px;
+  color: var(--on-surface-muted);
+}
+
+.creator-signature-by strong {
+  color: var(--on-surface);
+  font-weight: 600;
+}
+
+.creator-profile-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.creator-profile-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--on-surface);
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 7px;
+  box-shadow: var(--shadow-subtle, 0 1px 2px rgba(0,0,0,0.04));
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.creator-profile-btn:hover {
+  background: var(--surface-cream, #f7f7f7);
+  border-color: var(--on-surface-muted);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-raised);
+}
+
+/* AI Footer subtle credit */
+.ai-footer-credit {
+  text-align: center;
+  padding: 8px 4px 2px 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--on-surface-muted);
+  opacity: 0.65;
+  user-select: none;
 }
