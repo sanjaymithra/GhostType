@@ -290,13 +290,11 @@ function sendToAllWindows(channel, ...args) {
 function parseShortcutToAccelerator(shortcutStr) {
   if (!shortcutStr) return null;
 
-  // Handle default chords mapping
-  if (shortcutStr === '⌘ M + ⌘ 1') return 'CommandOrControl+Alt+1';
-  if (shortcutStr === '⌘ M + ⌘ 2') return 'CommandOrControl+Alt+2';
-  if (shortcutStr === '⌘ M + ⌘ 3') return 'CommandOrControl+Alt+3';
-  if (shortcutStr === '⌘ M + ⌘ 4') return 'CommandOrControl+Alt+4';
-  if (shortcutStr === '⌘ M + ⌘ 5') return 'CommandOrControl+Alt+5';
-  if (shortcutStr === '⌘ M + ⌘ A') return 'CommandOrControl+Alt+A';
+  // Handle default chords mapping (e.g. ⌘ M + ⌘ 1..9, ⌘ M + ⌘ A)
+  const defaultChordMatch = shortcutStr.match(/^⌘ M \+ ⌘ ([A-Z0-9])$/);
+  if (defaultChordMatch) {
+    return `CommandOrControl+Alt+${defaultChordMatch[1]}`;
+  }
 
   // Custom key combinations
   let parts = shortcutStr.split(' ');
@@ -683,7 +681,7 @@ function rebindAllShortcuts() {
     const accel = parseShortcutToAccelerator(slot.shortcut);
     if (!accel) return;
 
-    const slotLabel = index === 5 ? 'AI Response' : `Slot 0${index + 1}`;
+    const slotLabel = slot.name || (slot.isAI ? 'AI Response' : `Slot ${String(index + 1).padStart(2, '0')}`);
     safeRegister(accel, slotLabel, () => {
       const isTrusted = process.platform !== 'darwin' || systemPreferences.isTrustedAccessibilityClient(false);
       if (isTrusted) {
