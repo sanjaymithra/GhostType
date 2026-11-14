@@ -17,8 +17,7 @@ if (!gotSingleInstanceLock) {
 app.on('second-instance', () => {
   console.log('[GhostType] Second instance attempted to open — focusing existing GhostType window.');
   if (ghostWindow && !ghostWindow.isDestroyed()) {
-    ghostWindow.show();
-    ghostWindow.focus();
+    ghostWindow.showInactive();
   }
   if (panelWindow && !panelWindow.isDestroyed() && panelWindow.isVisible()) {
     panelWindow.show();
@@ -42,7 +41,8 @@ function applyFloatingBehavior(win, level) {
 
 function createGhostWindow() {
   if (ghostWindow && !ghostWindow.isDestroyed()) {
-    ghostWindow.show();
+    applyFloatingBehavior(ghostWindow, 'screen-saver');
+    ghostWindow.showInactive();
     return ghostWindow;
   }
 
@@ -50,6 +50,7 @@ function createGhostWindow() {
   ghostWindow = new BrowserWindow({
     width: 48,
     height: 48,
+    focusable: false,
     frame: false,
     transparent: true,
     resizable: false,
@@ -66,19 +67,22 @@ function createGhostWindow() {
   ghostWindow.loadFile(path.join(__dirname, 'renderer', 'ghost.html'));
 
   // Configure macOS Space & Full-screen behavior for Ghost window
-  ghostWindow.setAlwaysOnTop(true, 'screen-saver'); // float above all apps and full screen apps
-  ghostWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  ghostWindow.setContentProtection(true);
+  applyFloatingBehavior(ghostWindow, 'screen-saver');
 
-  // Show only the Ghost bubble window when ready
+  // Re-apply floating behavior whenever shown so macOS doesn't drop all-Spaces/full-screen flags
+  ghostWindow.on('show', () => {
+    applyFloatingBehavior(ghostWindow, 'screen-saver');
+  });
+
+  // Show only the Ghost bubble window when ready (without stealing focus)
   ghostWindow.once('ready-to-show', () => {
     if (!ghostWindow || ghostWindow.isDestroyed()) return;
     const primaryDisplay = screen.getPrimaryDisplay();
     const { width: screenWidth } = primaryDisplay.workAreaSize;
     ghostWindow.setPosition(screenWidth - 100, 150);
-    
-    ghostWindow.show();
-    ghostWindow.focus();
+
+    applyFloatingBehavior(ghostWindow, 'screen-saver');
+    ghostWindow.showInactive();
   });
 
   ghostWindow.on('closed', () => {
@@ -114,9 +118,11 @@ function createPanelWindow() {
   panelWindow.loadFile(path.join(__dirname, 'renderer', 'panel.html'));
 
   // Configure macOS Space & Full-screen behavior for Panel window
-  panelWindow.setAlwaysOnTop(true, 'floating'); // float above standard apps but below screen-saver level
-  panelWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  panelWindow.setContentProtection(true);
+  applyFloatingBehavior(panelWindow, 'pop-up-menu');
+
+  panelWindow.on('show', () => {
+    applyFloatingBehavior(panelWindow, 'pop-up-menu');
+  });
 
   // Center panel on first load
   panelWindow.center();
@@ -199,9 +205,8 @@ let appHidden = false;
 ipcMain.on('toggle-visibility', () => {
   if (!ghostWindow || !panelWindow) return;
   if (appHidden) {
-    // Restore: show ghost, and panel only if it was previously visible
-    ghostWindow.show();
-    ghostWindow.focus();
+    // Restore: show ghost without stealing focus
+    ghostWindow.showInactive();
     appHidden = false;
   } else {
     // Hide everything
@@ -689,8 +694,7 @@ function rebindAllShortcuts() {
     safeRegister(hideShortcutAccel, 'Hide/Show App', () => {
       if (!ghostWindow || !panelWindow) return;
       if (appHidden) {
-        ghostWindow.show();
-        ghostWindow.focus();
+        ghostWindow.showInactive();
         appHidden = false;
       } else {
         if (panelWindow.isVisible()) panelWindow.hide();
@@ -922,7 +926,7 @@ app.whenReady().then(() => {
     if (!ghostWindow || ghostWindow.isDestroyed()) {
       createGhostWindow();
     } else {
-      ghostWindow.show();
+      ghostWindow.showInactive();
     }
     if (!panelWindow || panelWindow.isDestroyed()) {
       createPanelWindow();
