@@ -28,6 +28,17 @@ app.on('second-instance', () => {
 
 let ghostWindow = null;
 let panelWindow = null;
+let contentProtectionEnabled = true;
+
+function applyFloatingBehavior(win, level) {
+  if (!win || win.isDestroyed()) return;
+  win.setAlwaysOnTop(true, level);
+  win.setVisibleOnAllWorkspaces(true, {
+    visibleOnFullScreen: true,
+    skipTransformProcessType: true,
+  });
+  win.setContentProtection(contentProtectionEnabled);
+}
 
 function createGhostWindow() {
   if (ghostWindow && !ghostWindow.isDestroyed()) {
@@ -889,6 +900,11 @@ app.on('before-quit', (event) => {
 });
 
 app.whenReady().then(() => {
+  // Run as a macOS accessory app so floating panels follow across all Spaces and Full-Screen apps even when unfocused
+  if (process.platform === 'darwin' && app.dock) {
+    app.dock.hide();
+  }
+
   setupApplicationMenu();
   
   // Ensure LaunchAgent is installed and loaded on startup by default
