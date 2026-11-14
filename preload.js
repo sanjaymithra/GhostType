@@ -41,5 +41,6 @@ contextBridge.exposeInMainWorld('ghostTypeAPI', {
   showGhostContextMenu: () => ipcRenderer.send('show-ghost-context-menu'),
   quitApp: () => ipcRenderer.send('quit-app'),
   getAutoLaunch: () => ipcRenderer.invoke('get-autolaunch'),
-  setAutoLaunch: (enabled) => ipcRenderer.invoke('set-autolaunch', enabled)
+  setAutoLaunch: (enabled) => ipcRenderer.invoke('set-autolaunch', enabled),
+  setContentProtection: (enabled) => ipcRenderer.send('set-content-protection', enabled)
 });

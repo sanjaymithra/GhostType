@@ -216,6 +216,17 @@ ipcMain.on('toggle-visibility', () => {
   }
 });
 
+// IPC listener to toggle screen-recording / screenshot visibility (Content Protection)
+ipcMain.on('set-content-protection', (event, enabled) => {
+  contentProtectionEnabled = Boolean(enabled);
+  if (ghostWindow && !ghostWindow.isDestroyed()) {
+    ghostWindow.setContentProtection(contentProtectionEnabled);
+  }
+  if (panelWindow && !panelWindow.isDestroyed()) {
+    panelWindow.setContentProtection(contentProtectionEnabled);
+  }
+});
+
 // IPC handlers for macOS system Accessibility permission controls
 ipcMain.handle('check-accessibility', () => {
   if (process.platform !== 'darwin') return true;
