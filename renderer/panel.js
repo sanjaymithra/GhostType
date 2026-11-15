@@ -22,15 +22,19 @@ const DEFAULT_SLOTS = [
     text: "GhostType is a minimalist tool for quick text injection and management.",
     shortcut: "⌘ M + ⌘ 5"
   },
-  {
-    text: "",
-    shortcut: "⌘ M + ⌘ A"
-  }
 ];
+
+const DEFAULT_AI_SLOT = {
+  name: "AI Response",
+  text: "",
+  shortcut: "⌘ M + ⌘ A",
+  isAI: true
+};
 
 // App State
 let state = {
   slots: [],
+  aiSlot: { ...DEFAULT_AI_SLOT },
   currentSlotIndex: 0,
   isRecording: false,
   recordingSlotIndex: null,
@@ -109,14 +113,7 @@ function init() {
 
   loadState();
   initAILogic();
-  // Ensure we have 6 slots for AI
-  if (state.slots.length < 6) {
-    state.slots.push({ shortcut: "⌘ M + ⌘ A", text: "" });
-    saveState();
-  } else if (!state.slots[5].shortcut || state.slots[5].shortcut.includes('CommandOrControl')) {
-    state.slots[5].shortcut = "⌘ M + ⌘ A";
-    saveState();
-  }
+
   setupEventListeners();
   checkAccessibilityPermission(); // Run permission check on boot
 
@@ -163,6 +160,7 @@ function calculateWordCount(text) {
 function loadState() {
   try {
     const savedSlots = localStorage.getItem('ghosttype_slots');
+    const savedAiSlot = localStorage.getItem('ghosttype_ai_slot');
     const savedIndex = localStorage.getItem('ghosttype_current_slot');
     const savedWPS = localStorage.getItem('ghosttype_wps');
     
@@ -170,6 +168,20 @@ function loadState() {
       state.slots = JSON.parse(savedSlots);
     } else {
       state.slots = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+    }
+
+    if (savedAiSlot) {
+      state.aiSlot = { ...DEFAULT_AI_SLOT, ...JSON.parse(savedAiSlot), isAI: true };
+    } else if (state.slots.length >= 6 && state.slots[5] && (state.slots[5].shortcut === '⌘ M + ⌘ A' || state.slots[5].isAI)) {
+      const legacyAi = state.slots.splice(5, 1)[0];
+      state.aiSlot = {
+        ...DEFAULT_AI_SLOT,
+        ...legacyAi,
+        shortcut: (!legacyAi.shortcut || legacyAi.shortcut.includes('CommandOrControl')) ? '⌘ M + ⌘ A' : legacyAi.shortcut,
+        isAI: true
+      };
+    } else {
+      state.aiSlot = { ...DEFAULT_AI_SLOT };
     }
     
     if (savedIndex !== null) {
@@ -208,6 +220,7 @@ function loadState() {
 function saveState() {
   try {
     localStorage.setItem('ghosttype_slots', JSON.stringify(state.slots));
+    localStorage.setItem('ghosttype_ai_slot', JSON.stringify(state.aiSlot));
     localStorage.setItem('ghosttype_current_slot', state.currentSlotIndex.toString());
     
     // Update global registers whenever slots are updated
@@ -242,7 +255,7 @@ function updateWPSSetting(wps, syncMain = true) {
 // Triggers hotkey register requests to main process
 function registerShortcutsWithMainProcess() {
   if (window.ghostTypeAPI && window.ghostTypeAPI.registerGlobalShortcuts) {
-    window.ghostTypeAPI.registerGlobalShortcuts(state.slots);
+    window.ghostTypeAPI.registerGlobalShortcuts([...state.slots, state.aiSlot]);
   }
 }
 
@@ -2178,12 +2191,8 @@ async function generateAI() {
     aiElements.aiOutputText.classList.remove('placeholder');
     aiElements.aiOutputText.textContent = responseText;
     
-    // Auto-save to Slot 6
-    if (state.slots.length < 6) {
-      state.slots.push({ shortcut: '⌘ M + ⌘ A', text: responseText });
-    } else {
-      state.slots[5].text = responseText;
-    }
+    // Auto-save to dedicated AI Response slot
+    state.aiSlot.text = responseText;
     saveState();
     
     aiElements.aiStatusText.textContent = 'Success!';
