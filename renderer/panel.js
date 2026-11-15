@@ -432,6 +432,79 @@ function deleteSlot(index) {
   renderSlots();
 }
 
+function renderSettingsShortcuts() {
+  const list = document.getElementById('shortcuts-list');
+  if (!list) return;
+  list.innerHTML = '';
+
+  const createRow = (slotKey, title, desc, shortcut) => {
+    const row = document.createElement('div');
+    row.className = 'list-row';
+    row.setAttribute('data-slot-row', String(slotKey));
+
+    const info = document.createElement('div');
+    info.className = 'row-info';
+    const titleEl = document.createElement('span');
+    titleEl.className = 'row-title';
+    titleEl.textContent = title;
+    const descEl = document.createElement('span');
+    descEl.className = 'row-desc';
+    descEl.textContent = desc;
+    info.appendChild(titleEl);
+    info.appendChild(descEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'row-actions';
+    const keysSpan = document.createElement('span');
+    keysSpan.className = 'shortcut-keys';
+    keysSpan.textContent = shortcut || 'Not set';
+    const editBtn = document.createElement('button');
+    editBtn.className = 'secondary-btn edit-shortcut-btn';
+    editBtn.setAttribute('data-edit-slot', String(slotKey));
+    editBtn.style.marginLeft = '8px';
+    editBtn.textContent = 'Edit';
+
+    editBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (state.isRecording && state.recordingSlotIndex === slotKey) stopListening(false);
+      else startListening(slotKey);
+    });
+
+    row.addEventListener('click', (e) => {
+      if (e.target.tagName === 'BUTTON') return;
+      if (state.isRecording && state.recordingSlotIndex === slotKey) stopListening(false);
+      else startListening(slotKey);
+    });
+
+    actions.appendChild(keysSpan);
+    actions.appendChild(editBtn);
+    row.appendChild(info);
+    row.appendChild(actions);
+    return row;
+  };
+
+  state.slots.forEach((slot, index) => {
+    const title = slot.name || `Slot ${String(index + 1).padStart(2, '0')}`;
+    list.appendChild(createRow(index, title, `Text slot ${index + 1}`, slot.shortcut));
+  });
+
+  list.appendChild(createRow('ai', 'AI Response', 'Inject AI output', state.aiSlot.shortcut));
+}
+
+function renderAIPopoverSlots() {
+  const container = document.getElementById('ai-popover-slots');
+  if (!container) return;
+  container.innerHTML = '';
+  state.slots.forEach((slot, index) => {
+    const btn = document.createElement('button');
+    btn.className = 'ai-popover-slot-btn';
+    btn.setAttribute('data-slot', index.toString());
+    btn.title = `Move to ${slot.name || `Slot ${index + 1}`}`;
+    btn.textContent = String(index + 1).padStart(2, '0');
+    container.appendChild(btn);
+  });
+}
+
 // Update Settings panel shortcut text displays
 function updateSettingsShortcutsUI() {
   const slotRows = document.querySelectorAll('.list-row[data-slot-row]');
@@ -2063,22 +2136,25 @@ function initAILogic() {
     aiElements.aiGenerateBtn.addEventListener('click', generateAI);
   }
 
-  // Popover slot buttons (Inject into Slot 1-5)
-  aiElements.popoverSlotBtns.forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      const targetSlot = parseInt(e.target.getAttribute('data-slot'), 10);
+  // Popover slot buttons (Inject into any dynamic slot via event delegation)
+  const aiPopoverSlots = document.getElementById('ai-popover-slots');
+  if (aiPopoverSlots) {
+    aiPopoverSlots.addEventListener('click', (e) => {
+      const btn = e.target.closest('.ai-popover-slot-btn');
+      if (!btn) return;
+      const targetSlot = parseInt(btn.getAttribute('data-slot'), 10);
       const text = aiElements.aiOutputText.textContent.trim();
-      if (text && !aiElements.aiOutputText.classList.contains('placeholder')) {
+      if (text && !aiElements.aiOutputText.classList.contains('placeholder') && state.slots[targetSlot]) {
         state.slots[targetSlot].text = text;
         saveState();
         if (state.currentSlotIndex === targetSlot) {
           if (elements.textEditor) elements.textEditor.value = state.slots[targetSlot].text;
           updateCharCount();
         }
-        alert(`Saved response to Slot 0${targetSlot + 1}`);
+        alert(`Saved response to ${getSlotDisplayLabel(targetSlot)}`);
       }
     });
-  });
+  }
 
   updateAIUI();
 }
