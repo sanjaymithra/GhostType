@@ -4,23 +4,23 @@
 const DEFAULT_SLOTS = [
   {
     text: "Hello, thank you for contacting me. I will get back to you shortly.",
-    shortcut: "⌘ M + ⌘ 1"
+    shortcut: "⌘ 1"
   },
   {
     text: "Please review the proposed design document. Let me know if you have any questions or feedback.",
-    shortcut: "⌘ M + ⌘ 2"
+    shortcut: "⌘ 2"
   },
   {
     text: "Sounds good! Let's meet at 2:00 PM tomorrow to discuss the next steps.",
-    shortcut: "⌘ M + ⌘ 3"
+    shortcut: "⌘ 3"
   },
   {
     text: "Could you check the logs for this error? It seems to be related to database connections.",
-    shortcut: "⌘ M + ⌘ 4"
+    shortcut: "⌘ 4"
   },
   {
     text: "GhostType is a minimalist tool for quick text injection and management.",
-    shortcut: "⌘ M + ⌘ 5"
+    shortcut: "⌘ 5"
   },
 ];
 
@@ -184,6 +184,18 @@ function loadState() {
       state.aiSlot = { ...DEFAULT_AI_SLOT };
     }
     
+    state.slots = state.slots.map((slot, idx) => {
+      let shortcut = typeof slot.shortcut === 'string' ? slot.shortcut : '';
+      if (idx < 10 && (!shortcut || /^⌘ M \+ ⌘ [0-9]$/.test(shortcut))) {
+        shortcut = getDefaultSlotShortcut(idx);
+      }
+      return {
+        name: `Slot ${String(idx + 1).padStart(2, '0')}`,
+        text: typeof slot.text === 'string' ? slot.text : '',
+        shortcut
+      };
+    });
+
     if (savedIndex !== null) {
       state.currentSlotIndex = parseInt(savedIndex, 10);
       if (isNaN(state.currentSlotIndex) || state.currentSlotIndex < 0 || state.currentSlotIndex > 5) {
@@ -257,6 +269,23 @@ function registerShortcutsWithMainProcess() {
   if (window.ghostTypeAPI && window.ghostTypeAPI.registerGlobalShortcuts) {
     window.ghostTypeAPI.registerGlobalShortcuts([...state.slots, state.aiSlot]);
   }
+}
+
+// Default positional shortcut for slots 1..10 (⌘ 1 .. ⌘ 0)
+function getDefaultSlotShortcut(index) {
+  if (index >= 0 && index < 9) return `⌘ ${index + 1}`;
+  if (index === 9) return '⌘ 0';
+  return '';
+}
+
+// Automatically renumber slot names and re-assign positional shortcuts (1..0)
+function reindexSlots() {
+  state.slots.forEach((slot, idx) => {
+    slot.name = `Slot ${String(idx + 1).padStart(2, '0')}`;
+    if (idx < 10) {
+      slot.shortcut = getDefaultSlotShortcut(idx);
+    }
+  });
 }
 
 // Update Settings panel shortcut text displays
