@@ -2395,13 +2395,18 @@ async function testAIConnection() {
 
   try {
     const testPrompt = 'Respond with "Connection Successful" in 2 words.';
-    const responseText = await window.ghostTypeAPI.generateAI({
+    const result = await window.ghostTypeAPI.generateAI({
       mode: 'api',
       model: aiState.apiConfig.modelName,
       prompt: testPrompt,
       apiConfig: aiState.apiConfig
     });
 
+    if (result && typeof result === 'object' && !result.success) {
+      throw new Error(result.error || 'Connection test failed.');
+    }
+
+    const responseText = (result && typeof result === 'object') ? result.text : result;
     if (responseText) {
       aiElements.aiTestStatus.className = 'row-desc success';
       aiElements.aiTestStatus.textContent = '✓ Connection successful!';
@@ -2410,7 +2415,8 @@ async function testAIConnection() {
     }
   } catch (err) {
     aiElements.aiTestStatus.className = 'row-desc error';
-    aiElements.aiTestStatus.textContent = `✕ Error: ${err.message}`;
+    const cleanErr = String(err.message || err).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/i, '');
+    aiElements.aiTestStatus.textContent = cleanErr;
   } finally {
     aiElements.aiTestConnectionBtn.disabled = false;
   }
@@ -2428,13 +2434,19 @@ async function generateAI() {
   aiElements.aiGenerateBtn.disabled = true;
 
   try {
-    const responseText = await window.ghostTypeAPI.generateAI({
+    const result = await window.ghostTypeAPI.generateAI({
       mode: aiState.mode,
       model: aiState.localModel || 'mistral:latest',
       timeout: aiState.localTimeout || 120,
       prompt: prompt,
       apiConfig: aiState.apiConfig
     });
+
+    if (result && typeof result === 'object' && !result.success) {
+      throw new Error(result.error || 'Could not generate a response. Please try again.');
+    }
+
+    const responseText = (result && typeof result === 'object') ? result.text : result;
 
     aiElements.aiOutputText.classList.remove('placeholder');
     aiElements.aiOutputText.textContent = responseText;
@@ -2446,7 +2458,8 @@ async function generateAI() {
     aiElements.aiStatusText.textContent = 'Success!';
   } catch (err) {
     aiElements.aiOutputText.classList.remove('placeholder');
-    aiElements.aiOutputText.textContent = `Error: ${err.message}`;
+    const cleanErr = String(err.message || err).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/i, '');
+    aiElements.aiOutputText.textContent = cleanErr;
     aiElements.aiStatusText.textContent = 'Failed';
   } finally {
     aiElements.aiGenerateBtn.disabled = false;

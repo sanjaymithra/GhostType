@@ -963,14 +963,63 @@ ipcMain.handle('ai-save-key', (event, key) => {
 ipcMain.handle('ai-get-key', (event, encryptedHex) => {
   return llmProvider.decryptKey(encryptedHex);
 });
+function formatFriendlyAIError(rawMessage, mode, modelName, installedModels = null) {
+  const msg = String(rawMessage || '').trim();
+  const lower = msg.toLowerCase();
+
+  if (mode === 'local') {
+    if (Array.isArray(installedModels) && installedModels.length === 0) {
+      return 'No Ollama models are installed yet. Please install a model in Ollama (for example: ollama pull llama3.2) and try again.';
+    }
+    if (lower.includes('not found') || lower.includes('404') || lower.includes('ollama pull')) {
+      const target = modelName || 'this model';
+      return `The selected model ("${target}") is not installed in Ollama. Please pick an installed model in Settings or install it in Ollama first.`;
+    }
+    if (lower.includes('econnrefused') || lower.includes('fetch failed') || lower.includes('not running') || lower.includes('connect')) {
+      return 'Ollama is not running or could not be reached. Please start Ollama and try again.';
+    }
+  } else {
+    if (lower.includes('401') || lower.includes('403') || lower.includes('unauthorized') || lower.includes('invalid api key') || lower.includes('api key')) {
+      return 'Your API key looks missing or invalid. Please check your AI API settings.';
+    }
+    if (lower.includes('404') || lower.includes('model') && lower.includes('not found')) {
+      return `The selected API model ("${modelName || 'unknown'}") was not found. Please check the model name in Settings.`;
+    }
+    if (lower.includes('429') || lower.includes('rate limit') || lower.includes('quota')) {
+      return 'You have hit the API rate limit or quota. Please wait a moment and try again.';
+    }
+    if (lower.includes('econnrefused') || lower.includes('fetch failed') || lower.includes('enotfound')) {
+      return 'Could not reach the AI server. Please check your internet connection and API endpoint.';
+    }
+  }
+
+  if (lower.includes('timed out') || lower.includes('timeout') || lower.includes('abort')) {
+    return 'The AI took too long to respond. Please try again or switch to a faster model.';
+  }
+
+  return msg || 'Something went wrong while generating the AI response. Please try again.';
+}
+
 ipcMain.handle('ai-generate', async (event, options) => {
   try {
     if (options.mode === 'local') {
       await ollamaManager.startServer();
       ollamaManager.resetIdleTimer();
+      let installedModels = null;
+      try {
+        installedModels = await llmProvider.listLocalModels();
+      } catch (_) {}
+
+      if (Array.isArray(installedModels) && installedModels.length === 0) {
+        return {
+          success: false,
+          error: formatFriendlyAIError('', 'local', options.model, installedModels)
+        };
+      }
+
       const timeoutSec = options.timeout || options.localTimeout || 120;
       const res = await llmProvider.generateLocal(options.prompt, options.model, timeoutSec);
-      return res;
+      return { success: true, text: res };
     } else {
       let apiKey = "";
       if (options.apiConfig && options.apiConfig.encryptedKey) {
@@ -985,10 +1034,18 @@ ipcMain.handle('ai-generate', async (event, options) => {
         options.apiConfig.resPath,
         options.apiConfig.customHeaders
       );
-      return res;
+      return { success: true, text: res };
     }
   } catch (err) {
-    throw new Error(err.message);
+    let installedModels = null;
+    if (options.mode === 'local') {
+      try { installedModels = await llmProvider.listLocalModels(); } catch (_) {}
+    }
+    const modelName = options.mode === 'local' ? options.model : (options.apiConfig && options.apiConfig.modelName);
+    return {
+      success: false,
+      error: formatFriendlyAIError(err && err.message, options.mode, modelName, installedModels)
+    };
   }
 });
 
