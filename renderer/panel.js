@@ -288,6 +288,150 @@ function reindexSlots() {
   });
 }
 
+function getSlotByKey(slotKey) {
+  if (slotKey === 'ai') return state.aiSlot;
+  const idx = typeof slotKey === 'number' ? slotKey : parseInt(slotKey, 10);
+  return (!isNaN(idx) && state.slots[idx]) ? state.slots[idx] : null;
+}
+
+function getSlotDisplayLabel(slotKey) {
+  if (slotKey === 'ai') return 'AI Response';
+  const idx = typeof slotKey === 'number' ? slotKey : parseInt(slotKey, 10);
+  const slot = state.slots[idx];
+  return (slot && slot.name) ? slot.name : `Slot ${String(idx + 1).padStart(2, '0')}`;
+}
+
+function renderSlots() {
+  const container = document.getElementById('slots-container');
+  if (!container) return;
+
+  const editorContainer = document.querySelector('.editor-container');
+  if (editorContainer && editorContainer.parentElement) {
+    editorContainer.parentElement.removeChild(editorContainer);
+  }
+
+  container.innerHTML = '';
+  const themes = ['sage', 'lavender', 'cream'];
+
+  if (state.currentSlotIndex >= state.slots.length) {
+    state.currentSlotIndex = Math.max(0, state.slots.length - 1);
+  }
+
+  state.slots.forEach((slot, index) => {
+    const card = document.createElement('div');
+    const colorClass = themes[index % themes.length];
+    card.className = `soft-card ${colorClass} slot-card${index === state.currentSlotIndex ? ' active' : ''}`;
+    card.setAttribute('data-slot', index.toString());
+
+    const header = document.createElement('div');
+    header.className = 'card-header';
+
+    const iconDiv = document.createElement('div');
+    iconDiv.className = 'icon-container';
+    iconDiv.innerHTML = '<span class="material-symbols-outlined">description</span>';
+
+    const infoDiv = document.createElement('div');
+    infoDiv.style.flex = '1';
+    infoDiv.style.minWidth = '0';
+
+    const titleDiv = document.createElement('div');
+    titleDiv.className = 'card-title';
+    titleDiv.textContent = `Slot ${String(index + 1).padStart(2, '0')}`;
+
+    const subtitleDiv = document.createElement('div');
+    subtitleDiv.className = 'card-subtitle shortcut-text';
+    subtitleDiv.textContent = slot.shortcut || 'No shortcut';
+
+    infoDiv.appendChild(titleDiv);
+    infoDiv.appendChild(subtitleDiv);
+
+    const actionsDiv = document.createElement('div');
+    actionsDiv.className = 'slot-header-actions';
+
+    const badge = document.createElement('span');
+    badge.className = 'slot-status-badge ready';
+    badge.textContent = 'Ready';
+    actionsDiv.appendChild(badge);
+
+    if (state.slots.length > 1) {
+      const deleteBtn = document.createElement('button');
+      deleteBtn.type = 'button';
+      deleteBtn.className = 'slot-delete-btn';
+      deleteBtn.title = 'Delete slot';
+      deleteBtn.setAttribute('aria-label', `Delete ${titleDiv.textContent}`);
+      deleteBtn.innerHTML = '<span class="material-symbols-outlined">close</span>';
+      deleteBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteSlot(index);
+      });
+      actionsDiv.appendChild(deleteBtn);
+    }
+
+    header.appendChild(iconDiv);
+    header.appendChild(infoDiv);
+    header.appendChild(actionsDiv);
+    card.appendChild(header);
+
+    if (index === state.currentSlotIndex && editorContainer) {
+      card.appendChild(editorContainer);
+    }
+
+    card.addEventListener('click', () => {
+      switchSlot(index);
+    });
+
+    container.appendChild(card);
+  });
+
+  if (elements.textEditor && state.slots[state.currentSlotIndex]) {
+    elements.textEditor.value = state.slots[state.currentSlotIndex].text || '';
+  }
+
+  renderSettingsShortcuts();
+  renderAIPopoverSlots();
+  updateCharCount();
+  updateStatus();
+  updateSlotStatusBadges(typingStatus, activeTypingSlot);
+}
+
+function finalizeAddSlot(customShortcut) {
+  if (state.slots[state.currentSlotIndex] && elements.textEditor) {
+    state.slots[state.currentSlotIndex].text = elements.textEditor.value;
+  }
+  const nextIndex = state.slots.length;
+  state.slots.push({
+    name: `Slot ${String(nextIndex + 1).padStart(2, '0')}`,
+    text: '',
+    shortcut: customShortcut || getDefaultSlotShortcut(nextIndex)
+  });
+  reindexSlots();
+  state.currentSlotIndex = state.slots.length - 1;
+  saveState();
+  renderSlots();
+  const newCard = document.querySelector(`.slot-card[data-slot="${state.currentSlotIndex}"]`);
+  if (newCard) newCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (elements.textEditor) elements.textEditor.focus();
+}
+
+function addSlot() {
+  finalizeAddSlot();
+}
+
+function deleteSlot(index) {
+  if (state.slots.length <= 1) return;
+  if (index < 0 || index >= state.slots.length) return;
+  if (state.isRecording) stopListening(false);
+  if (state.slots[state.currentSlotIndex] && elements.textEditor) {
+    state.slots[state.currentSlotIndex].text = elements.textEditor.value;
+  }
+  state.slots.splice(index, 1);
+  reindexSlots();
+  if (index < state.currentSlotIndex) state.currentSlotIndex -= 1;
+  else if (state.currentSlotIndex >= state.slots.length) state.currentSlotIndex = state.slots.length - 1;
+  saveState();
+  renderSlots();
+}
+
 // Update Settings panel shortcut text displays
 function updateSettingsShortcutsUI() {
   const slotRows = document.querySelectorAll('.list-row[data-slot-row]');
@@ -725,7 +869,7 @@ function handleSpeedModifierRecord(e) {
 
 // Switch Active Slot
 function switchSlot(index, force = false) {
-  if (index < 0 || index > 4) return;
+  if (index < 0 || index >= state.slots.length) return;
   if (!force && index === state.currentSlotIndex) return;
   
   if (state.slots[state.currentSlotIndex] && elements.textEditor) {
@@ -740,7 +884,8 @@ function switchSlot(index, force = false) {
   // Move editor container to the active slot card
   const editorContainer = document.querySelector('.editor-container');
   
-  elements.slotBtns.forEach((btn, i) => {
+  const slotCards = document.querySelectorAll('.slot-card');
+  slotCards.forEach((btn, i) => {
     if (i === index) {
       btn.classList.add('active');
       if (editorContainer) {
@@ -1126,13 +1271,11 @@ async function simulateTyping() {
 
 // Set up Event Listeners
 function setupEventListeners() {
-  // Carousel buttons switching
-  elements.slotBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const index = parseInt(btn.getAttribute('data-slot'), 10);
-      switchSlot(index);
-    });
-  });
+  // Add Slot button
+  const addSlotBtn = document.getElementById('add-slot-btn');
+  if (addSlotBtn) {
+    addSlotBtn.addEventListener('click', addSlot);
+  }
   
   // Text Editor typing listener
   if (elements.textEditor) {
