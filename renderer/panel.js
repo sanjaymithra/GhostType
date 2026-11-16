@@ -1431,6 +1431,26 @@ async function simulateTyping() {
   }
 }
 
+function initScreenCaptureSetting() {
+  const toggle = document.getElementById('screen-capture-toggle');
+  const isVisibleInCapture = localStorage.getItem('ghosttype_visible_in_capture') === 'true';
+
+  if (toggle) {
+    toggle.checked = isVisibleInCapture;
+    toggle.addEventListener('change', (e) => {
+      const visible = Boolean(e.target.checked);
+      localStorage.setItem('ghosttype_visible_in_capture', visible ? 'true' : 'false');
+      if (window.ghostTypeAPI && window.ghostTypeAPI.setContentProtection) {
+        window.ghostTypeAPI.setContentProtection(!visible);
+      }
+    });
+  }
+
+  if (window.ghostTypeAPI && window.ghostTypeAPI.setContentProtection) {
+    window.ghostTypeAPI.setContentProtection(!isVisibleInCapture);
+  }
+}
+
 // Set up Event Listeners
 function setupEventListeners() {
   // Add Slot button
