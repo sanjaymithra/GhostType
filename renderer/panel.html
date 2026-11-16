@@ -18,6 +18,9 @@
         <span class="brand-text">Ghost Type</span>
       </div>
       <div class="header-actions">
+        <button id="add-slot-btn" aria-label="Add Slot" class="icon-btn" title="Add New Slot">
+          <span class="material-symbols-outlined">add</span>
+        </button>
         <button id="ai-assist-btn" aria-label="AI Assist" class="icon-btn" title="AI Assist">
           <span class="material-symbols-outlined">auto_awesome</span>
         </button>
@@ -129,7 +132,7 @@
         </div>
 
         <h3 class="settings-section-title">SHORTCUTS</h3>
-        <div class="settings-section">
+        <div class="settings-section" id="shortcuts-list">
           <div class="list-row" data-slot-row="0">
             <div class="row-info">
               <span class="row-title">Slot 01</span>
@@ -454,12 +457,10 @@ My provider is: [Insert Provider Name here]</pre>
           <div class="ai-output-header">
             <span class="ai-output-label">RESPONSE</span>
             <div id="ai-selection-popover">
-              <span class="card-subtitle" style="font-size:12px; margin-right:4px;">Move to:</span>
-              <button class="ai-popover-slot-btn" data-slot="0" title="Move to Slot 1">01</button>
-              <button class="ai-popover-slot-btn" data-slot="1" title="Move to Slot 2">02</button>
-              <button class="ai-popover-slot-btn" data-slot="2" title="Move to Slot 3">03</button>
-              <button class="ai-popover-slot-btn" data-slot="3" title="Move to Slot 4">04</button>
-              <button class="ai-popover-slot-btn" data-slot="4" title="Move to Slot 5">05</button>
+              <span class="card-subtitle" style="font-size:12px; margin-right:6px; flex-shrink:0;">Move to:</span>
+              <div id="ai-popover-slots" class="ai-popover-track">
+                <button class="ai-popover-slot-btn" data-slot="0" title="Move to Slot 1">01</button>
+              </div>
             </div>
           </div>
           <div id="ai-output-container">
