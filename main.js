@@ -48,13 +48,13 @@ function createGhostWindow() {
 
   // 1. Create the persistent floating Ghost Bubble window
   ghostWindow = new BrowserWindow({
-    width: 48,
-    height: 48,
+    width: 64,
+    height: 64,
     focusable: false,
     frame: false,
     transparent: true,
     resizable: false,
-    hasShadow: true,
+    hasShadow: false,
     backgroundColor: '#00000000',
     webPreferences: {
       nodeIntegration: false,

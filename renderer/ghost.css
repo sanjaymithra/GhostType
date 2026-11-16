@@ -1,7 +1,7 @@
 
 :root {
   --surface-sage: #8FA695;
-  --shadow-raised: 0 8px 16px rgba(0,0,0,0.15);
+  --shadow-raised: 0 4px 10px rgba(0,0,0,0.18);
   --shadow-bevel: inset 0 2px 4px rgba(255,255,255,0.4);
   --shadow-pressed: inset 0 4px 8px rgba(0,0,0,0.1);
 }
@@ -20,8 +20,10 @@ body {
 .ghost-bubble {
   width: 44px;
   height: 44px;
+  aspect-ratio: 1 / 1;
+  flex-shrink: 0;
   background: var(--surface-sage);
-  border-radius: 999px;
+  border-radius: 50%;
   box-shadow: var(--shadow-raised), var(--shadow-bevel);
   display: flex;
   align-items: center;
