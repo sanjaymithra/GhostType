@@ -413,8 +413,97 @@ function finalizeAddSlot(customShortcut) {
   if (elements.textEditor) elements.textEditor.focus();
 }
 
+let isRecordingCustomSlotShortcut = false;
+
+function openCustomSlotShortcutModal() {
+  const modal = document.getElementById('custom-slot-shortcut-modal');
+  const titleEl = document.getElementById('custom-slot-modal-title');
+  const box = document.getElementById('custom-slot-shortcut-box');
+  const warning = document.getElementById('custom-slot-shortcut-warning');
+  const cancelBtn = document.getElementById('custom-slot-cancel-btn');
+  if (!modal || !box) return;
+
+  const nextNum = state.slots.length + 1;
+  if (titleEl) titleEl.textContent = `Assign Shortcut for Slot ${String(nextNum).padStart(2, '0')}`;
+  box.textContent = 'Press Hotkey...';
+  if (warning) {
+    warning.style.display = 'none';
+    warning.textContent = '';
+  }
+
+  isRecordingCustomSlotShortcut = true;
+  modal.style.display = 'flex';
+
+  const handleKeyDown = (e) => {
+    if (!isRecordingCustomSlotShortcut) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    if (e.key === 'Escape') {
+      closeModal();
+      return;
+    }
+
+    const modifierKeys = ['Control', 'Alt', 'Shift', 'Meta'];
+    if (modifierKeys.includes(e.key)) {
+      const temp = [];
+      if (e.ctrlKey) temp.push('⌃');
+      if (e.altKey) temp.push('⌥');
+      if (e.shiftKey) temp.push('⇧');
+      if (e.metaKey) temp.push('⌘');
+      box.textContent = temp.join(' ') || 'Press Hotkey...';
+      return;
+    }
+
+    let keySymbol = e.key.toUpperCase();
+    if (e.code === 'Space') keySymbol = 'Space';
+    else if (e.key === 'ArrowUp') keySymbol = '↑';
+    else if (e.key === 'ArrowDown') keySymbol = '↓';
+    else if (e.key === 'ArrowLeft') keySymbol = '←';
+    else if (e.key === 'ArrowRight') keySymbol = '→';
+    else if (e.key === 'Enter') keySymbol = '⏎';
+    else if (e.key === 'Backspace') keySymbol = '⌫';
+    else if (e.key === 'Tab') keySymbol = '⇥';
+
+    const parts = [];
+    if (e.ctrlKey) parts.push('⌃');
+    if (e.altKey) parts.push('⌥');
+    if (e.shiftKey) parts.push('⇧');
+    if (e.metaKey) parts.push('⌘');
+    parts.push(keySymbol);
+
+    const newShortcut = parts.join(' ');
+    const conflict = checkAppWideShortcutConflict(newShortcut, null);
+    if (conflict.hasConflict) {
+      box.textContent = newShortcut;
+      if (warning) {
+        warning.textContent = `This shortcut is already in use by ${conflict.conflictingFeature}. Please use another shortcut.`;
+        warning.style.display = 'block';
+      }
+      return;
+    }
+
+    closeModal();
+    finalizeAddSlot(newShortcut);
+  };
+
+  const closeModal = () => {
+    isRecordingCustomSlotShortcut = false;
+    modal.style.display = 'none';
+    document.removeEventListener('keydown', handleKeyDown, true);
+    if (cancelBtn) cancelBtn.removeEventListener('click', closeModal);
+  };
+
+  document.addEventListener('keydown', handleKeyDown, true);
+  if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+}
+
 function addSlot() {
-  finalizeAddSlot();
+  if (state.slots.length < 10) {
+    finalizeAddSlot();
+  } else {
+    openCustomSlotShortcutModal();
+  }
 }
 
 function deleteSlot(index) {
