@@ -958,3 +958,111 @@ textarea.inset-field {
 .toggle-switch input:checked + .toggle-slider:before {
   transform: translateX(18px);
 }
+
+
+/* Dynamic Slots & Custom Shortcut Modal */
+.slot-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.slot-delete-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(0, 0, 0, 0.08);
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+
+.sage .slot-delete-btn,
+.lavender .slot-delete-btn {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.slot-delete-btn:hover {
+  opacity: 1;
+  background: #cf222e;
+  color: #ffffff;
+}
+
+.slot-delete-btn:active {
+  transform: scale(0.92);
+}
+
+.slot-delete-btn .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.shortcut-capture-box {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm, 10px);
+  background: rgba(0, 0, 0, 0.06);
+  border: 1.5px dashed rgba(128, 128, 128, 0.45);
+  text-align: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.shortcut-warning-text {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(207, 34, 46, 0.12);
+  color: #cf222e;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+/* Modal overlay for centered prompts */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-card {
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
+}
+
+/* AI "Move to" horizontal scrollable track */
+#ai-selection-popover {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ai-popover-track {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 316px;
+  padding: 2px;
+}
+
+.ai-popover-slot-btn {
+  flex: 0 0 auto;
+}
