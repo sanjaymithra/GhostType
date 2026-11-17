@@ -1,27 +1,32 @@
 // Ghost Type Panel Renderer Process Logic
 
-// Default values for the 6 slots (5 standard slots + AI Response slot)
+// Default values for the user-editable slots and the dedicated AI Response slot
 const DEFAULT_SLOTS = [
   {
+    name: "Slot 01",
     text: "Hello, thank you for contacting me. I will get back to you shortly.",
     shortcut: "⌘ 1"
   },
   {
+    name: "Slot 02",
     text: "Please review the proposed design document. Let me know if you have any questions or feedback.",
     shortcut: "⌘ 2"
   },
   {
+    name: "Slot 03",
     text: "Sounds good! Let's meet at 2:00 PM tomorrow to discuss the next steps.",
     shortcut: "⌘ 3"
   },
   {
+    name: "Slot 04",
     text: "Could you check the logs for this error? It seems to be related to database connections.",
     shortcut: "⌘ 4"
   },
   {
+    name: "Slot 05",
     text: "GhostType is a minimalist tool for quick text injection and management.",
     shortcut: "⌘ 5"
-  },
+  }
 ];
 
 const DEFAULT_AI_SLOT = {
@@ -113,8 +118,9 @@ function init() {
 
   loadState();
   initAILogic();
-
+  renderSlots();
   setupEventListeners();
+  initScreenCaptureSetting();
   checkAccessibilityPermission(); // Run permission check on boot
 
   // Populate dynamic app name in permission dialog (e.g. GhostType in production vs Electron in dev)
@@ -173,6 +179,7 @@ function loadState() {
     if (savedAiSlot) {
       state.aiSlot = { ...DEFAULT_AI_SLOT, ...JSON.parse(savedAiSlot), isAI: true };
     } else if (state.slots.length >= 6 && state.slots[5] && (state.slots[5].shortcut === '⌘ M + ⌘ A' || state.slots[5].isAI)) {
+      // Migrate legacy 6th slot (index 5) into dedicated aiSlot
       const legacyAi = state.slots.splice(5, 1)[0];
       state.aiSlot = {
         ...DEFAULT_AI_SLOT,
@@ -183,9 +190,14 @@ function loadState() {
     } else {
       state.aiSlot = { ...DEFAULT_AI_SLOT };
     }
-    
+
+    if (!Array.isArray(state.slots) || state.slots.length === 0) {
+      state.slots = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+    }
+
     state.slots = state.slots.map((slot, idx) => {
       let shortcut = typeof slot.shortcut === 'string' ? slot.shortcut : '';
+      // Upgrade legacy ⌘ M + ⌘ 1..0 defaults to clean ⌘ 1..0
       if (idx < 10 && (!shortcut || /^⌘ M \+ ⌘ [0-9]$/.test(shortcut))) {
         shortcut = getDefaultSlotShortcut(idx);
       }
@@ -195,10 +207,10 @@ function loadState() {
         shortcut
       };
     });
-
+    
     if (savedIndex !== null) {
       state.currentSlotIndex = parseInt(savedIndex, 10);
-      if (isNaN(state.currentSlotIndex) || state.currentSlotIndex < 0 || state.currentSlotIndex > 5) {
+      if (isNaN(state.currentSlotIndex) || state.currentSlotIndex < 0 || state.currentSlotIndex >= state.slots.length) {
         state.currentSlotIndex = 0;
       }
     } else {
@@ -271,6 +283,20 @@ function registerShortcutsWithMainProcess() {
   }
 }
 
+// Helper to look up a slot by numeric index or 'ai'
+function getSlotByKey(slotKey) {
+  if (slotKey === 'ai') return state.aiSlot;
+  const idx = typeof slotKey === 'number' ? slotKey : parseInt(slotKey, 10);
+  return (!isNaN(idx) && state.slots[idx]) ? state.slots[idx] : null;
+}
+
+function getSlotDisplayLabel(slotKey) {
+  if (slotKey === 'ai') return 'AI Response';
+  const idx = typeof slotKey === 'number' ? slotKey : parseInt(slotKey, 10);
+  const slot = state.slots[idx];
+  return (slot && slot.name) ? slot.name : `Slot ${String(idx + 1).padStart(2, '0')}`;
+}
+
 // Default positional shortcut for slots 1..10 (⌘ 1 .. ⌘ 0)
 function getDefaultSlotShortcut(index) {
   if (index >= 0 && index < 9) return `⌘ ${index + 1}`;
@@ -288,23 +314,12 @@ function reindexSlots() {
   });
 }
 
-function getSlotByKey(slotKey) {
-  if (slotKey === 'ai') return state.aiSlot;
-  const idx = typeof slotKey === 'number' ? slotKey : parseInt(slotKey, 10);
-  return (!isNaN(idx) && state.slots[idx]) ? state.slots[idx] : null;
-}
-
-function getSlotDisplayLabel(slotKey) {
-  if (slotKey === 'ai') return 'AI Response';
-  const idx = typeof slotKey === 'number' ? slotKey : parseInt(slotKey, 10);
-  const slot = state.slots[idx];
-  return (slot && slot.name) ? slot.name : `Slot ${String(idx + 1).padStart(2, '0')}`;
-}
-
+// Render all dynamic slot cards on the first page
 function renderSlots() {
   const container = document.getElementById('slots-container');
   if (!container) return;
 
+  // Preserve the active editor container before rebuilding cards
   const editorContainer = document.querySelector('.editor-container');
   if (editorContainer && editorContainer.parentElement) {
     editorContainer.parentElement.removeChild(editorContainer);
@@ -407,6 +422,7 @@ function finalizeAddSlot(customShortcut) {
   if (state.slots[state.currentSlotIndex] && elements.textEditor) {
     state.slots[state.currentSlotIndex].text = elements.textEditor.value;
   }
+
   const nextIndex = state.slots.length;
   state.slots.push({
     name: `Slot ${String(nextIndex + 1).padStart(2, '0')}`,
@@ -417,9 +433,14 @@ function finalizeAddSlot(customShortcut) {
   state.currentSlotIndex = state.slots.length - 1;
   saveState();
   renderSlots();
+
   const newCard = document.querySelector(`.slot-card[data-slot="${state.currentSlotIndex}"]`);
-  if (newCard) newCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  if (elements.textEditor) elements.textEditor.focus();
+  if (newCard) {
+    newCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  if (elements.textEditor) {
+    elements.textEditor.focus();
+  }
 }
 
 let isRecordingCustomSlotShortcut = false;
@@ -507,6 +528,7 @@ function openCustomSlotShortcutModal() {
   if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
 }
 
+// Add a new slot (auto-shortcut for 1..10, custom shortcut prompt for 11+)
 function addSlot() {
   if (state.slots.length < 10) {
     finalizeAddSlot();
@@ -515,24 +537,37 @@ function addSlot() {
   }
 }
 
+// Delete a slot by index, reindex remaining slots & shortcuts automatically
 function deleteSlot(index) {
   if (state.slots.length <= 1) return;
   if (index < 0 || index >= state.slots.length) return;
-  if (state.isRecording) stopListening(false);
+
+  if (state.isRecording) {
+    stopListening(false);
+  }
+
   if (state.slots[state.currentSlotIndex] && elements.textEditor) {
     state.slots[state.currentSlotIndex].text = elements.textEditor.value;
   }
+
   state.slots.splice(index, 1);
   reindexSlots();
-  if (index < state.currentSlotIndex) state.currentSlotIndex -= 1;
-  else if (state.currentSlotIndex >= state.slots.length) state.currentSlotIndex = state.slots.length - 1;
+
+  if (index < state.currentSlotIndex) {
+    state.currentSlotIndex -= 1;
+  } else if (state.currentSlotIndex >= state.slots.length) {
+    state.currentSlotIndex = state.slots.length - 1;
+  }
+
   saveState();
   renderSlots();
 }
 
+// Render dynamic shortcut rows in Settings
 function renderSettingsShortcuts() {
   const list = document.getElementById('shortcuts-list');
   if (!list) return;
+
   list.innerHTML = '';
 
   const createRow = (slotKey, title, desc, shortcut) => {
@@ -564,14 +599,20 @@ function renderSettingsShortcuts() {
 
     editBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (state.isRecording && state.recordingSlotIndex === slotKey) stopListening(false);
-      else startListening(slotKey);
+      if (state.isRecording && state.recordingSlotIndex === slotKey) {
+        stopListening(false);
+      } else {
+        startListening(slotKey);
+      }
     });
 
     row.addEventListener('click', (e) => {
       if (e.target.tagName === 'BUTTON') return;
-      if (state.isRecording && state.recordingSlotIndex === slotKey) stopListening(false);
-      else startListening(slotKey);
+      if (state.isRecording && state.recordingSlotIndex === slotKey) {
+        stopListening(false);
+      } else {
+        startListening(slotKey);
+      }
     });
 
     actions.appendChild(keysSpan);
@@ -589,9 +630,11 @@ function renderSettingsShortcuts() {
   list.appendChild(createRow('ai', 'AI Response', 'Inject AI output', state.aiSlot.shortcut));
 }
 
+// Render dynamic slot buttons in AI Assist popover
 function renderAIPopoverSlots() {
   const container = document.getElementById('ai-popover-slots');
   if (!container) return;
+
   container.innerHTML = '';
   state.slots.forEach((slot, index) => {
     const btn = document.createElement('button');
@@ -607,17 +650,19 @@ function renderAIPopoverSlots() {
 function updateSettingsShortcutsUI() {
   const slotRows = document.querySelectorAll('.list-row[data-slot-row]');
   slotRows.forEach((row) => {
-    const slotIndex = parseInt(row.getAttribute('data-slot-row'), 10);
+    const rawKey = row.getAttribute('data-slot-row');
+    const slotKey = rawKey === 'ai' ? 'ai' : parseInt(rawKey, 10);
+    const slot = getSlotByKey(slotKey);
     const span = row.querySelector('.shortcut-keys');
-    if (span && state.slots[slotIndex]) {
-      span.textContent = state.slots[slotIndex].shortcut;
+    if (span && slot) {
+      span.textContent = slot.shortcut || 'Not set';
     }
   });
   
   const cardShortcuts = document.querySelectorAll('.slot-card .shortcut-text');
   cardShortcuts.forEach((el, index) => {
     if (state.slots[index]) {
-      el.textContent = state.slots[index].shortcut;
+      el.textContent = state.slots[index].shortcut || 'No shortcut';
     }
   });
 }
@@ -628,14 +673,21 @@ function checkAppWideShortcutConflict(candidateShortcut, featureId) {
 
   const normCandidate = candidateShortcut.trim();
 
-  // 1. Check all slots (Slot 1-5 and AI Response)
+  // 1. Check all user slots
   for (let i = 0; i < state.slots.length; i++) {
     const slotFeatureId = `slot-${i}`;
     if (featureId === slotFeatureId) continue;
     const slotShortcut = (state.slots[i]?.shortcut || '').trim();
     if (slotShortcut && slotShortcut === normCandidate) {
-      const label = i === 5 ? 'AI Response' : `Slot 0${i + 1}`;
-      return { hasConflict: true, conflictingFeature: label };
+      return { hasConflict: true, conflictingFeature: getSlotDisplayLabel(i) };
+    }
+  }
+
+  // 1b. Check AI Response slot
+  if (featureId !== 'slot-ai') {
+    const aiShortcut = (state.aiSlot?.shortcut || '').trim();
+    if (aiShortcut && aiShortcut === normCandidate) {
+      return { hasConflict: true, conflictingFeature: 'AI Response' };
     }
   }
 
@@ -681,9 +733,12 @@ function checkAppWideShortcutConflict(candidateShortcut, featureId) {
       for (let i = 0; i < state.slots.length; i++) {
         const s = (state.slots[i]?.shortcut || '').trim();
         if (s === d1 || s === d2) {
-          const label = i === 5 ? 'AI Response' : `Slot 0${i + 1}`;
-          return { hasConflict: true, conflictingFeature: `${label} (${s})` };
+          return { hasConflict: true, conflictingFeature: `${getSlotDisplayLabel(i)} (${s})` };
         }
+      }
+      const aiS = (state.aiSlot?.shortcut || '').trim();
+      if (aiS === d1 || aiS === d2) {
+        return { hasConflict: true, conflictingFeature: `AI Response (${aiS})` };
       }
       if ((hideShortcut || '').trim() === d1 || (hideShortcut || '').trim() === d2) {
         return { hasConflict: true, conflictingFeature: `Hide/Show App (${hideShortcut})` };
@@ -1054,8 +1109,8 @@ function switchSlot(index, force = false) {
   
   // Move editor container to the active slot card
   const editorContainer = document.querySelector('.editor-container');
-  
   const slotCards = document.querySelectorAll('.slot-card');
+  
   slotCards.forEach((btn, i) => {
     if (i === index) {
       btn.classList.add('active');
@@ -1067,9 +1122,9 @@ function switchSlot(index, force = false) {
     }
   });
   
-  if (elements.editorSlotTitle) elements.editorSlotTitle.textContent = `SLOT 0${index + 1}`;
+  if (elements.editorSlotTitle) elements.editorSlotTitle.textContent = getSlotDisplayLabel(index).toUpperCase();
   if (elements.textEditor) elements.textEditor.value = activeSlot.text;
-  if (elements.activeShortcutText) elements.activeShortcutText.textContent = activeSlot.shortcut;
+  if (elements.activeShortcutText) elements.activeShortcutText.textContent = activeSlot.shortcut || 'No shortcut';
   
   updateCharCount();
   updateStatus();
@@ -1185,6 +1240,12 @@ function startListening(slotIndex) {
     if (display) display.textContent = "Press Hotkey...";
     if (editBtn) editBtn.textContent = "Cancel";
   }
+
+  const cardShortcut = document.querySelector(`.slot-card[data-slot="${slotIndex}"] .shortcut-text`);
+  if (cardShortcut) {
+    cardShortcut.classList.add('recording');
+    cardShortcut.textContent = "Press Hotkey...";
+  }
   
   // Also highlight and toggle top-right active badge when editing current slot
   if (slotIndex === state.currentSlotIndex) {
@@ -1199,33 +1260,39 @@ function startListening(slotIndex) {
 function stopListening(save, newShortcut = "") {
   if (!state.isRecording) return;
   
-  const slotIndex = state.recordingSlotIndex;
+  const slotKey = state.recordingSlotIndex;
+  const targetSlot = getSlotByKey(slotKey);
   document.removeEventListener('keydown', handleShortcutRecord);
   
   state.isRecording = false;
   state.recordingSlotIndex = null;
   
-  if (save && newShortcut) {
-    if (state.slots[slotIndex]) {
-      state.slots[slotIndex].shortcut = newShortcut;
-      saveState();
-    }
+  if (save && newShortcut && targetSlot) {
+    targetSlot.shortcut = newShortcut;
+    saveState();
+    updateSettingsShortcutsUI();
   }
   
-  const row = document.querySelector(`.list-row[data-slot-row="${slotIndex}"]`);
+  const row = document.querySelector(`.list-row[data-slot-row="${slotKey}"]`);
   if (row) {
     row.classList.remove('listening');
     const display = row.querySelector('.shortcut-keys');
     const editBtn = row.querySelector('.edit-shortcut-btn');
     if (editBtn) editBtn.textContent = "Edit";
-    if (display && state.slots[slotIndex]) display.textContent = state.slots[slotIndex].shortcut;
+    if (display && targetSlot) display.textContent = targetSlot.shortcut || 'Not set';
+  }
+
+  const cardShortcut = document.querySelector(`.slot-card[data-slot="${slotKey}"] .shortcut-text`);
+  if (cardShortcut) {
+    cardShortcut.classList.remove('recording');
+    if (targetSlot) cardShortcut.textContent = targetSlot.shortcut || 'No shortcut';
   }
   
   // Reset top-right active badge visual states
   if (elements.activeShortcutBadge) elements.activeShortcutBadge.classList.remove('recording');
-  if (slotIndex === state.currentSlotIndex) {
-    if (elements.activeShortcutText && state.slots[slotIndex]) {
-      elements.activeShortcutText.textContent = state.slots[slotIndex].shortcut;
+  if (slotKey === state.currentSlotIndex) {
+    if (elements.activeShortcutText && targetSlot) {
+      elements.activeShortcutText.textContent = targetSlot.shortcut || 'No shortcut';
     }
   }
 }
@@ -1260,8 +1327,12 @@ function handleShortcutRecord(e) {
     if (hasMeta) temp.push('⌘');
     const tempStr = temp.join(' ') || 'Press Hotkey...';
     
+    const cardShortcut = document.querySelector(`.slot-card[data-slot="${slotIndex}"] .shortcut-text`);
     if (display) {
       display.textContent = tempStr;
+    }
+    if (cardShortcut) {
+      cardShortcut.textContent = tempStr;
     }
     if (slotIndex === state.currentSlotIndex) {
       if (elements.activeShortcutText) elements.activeShortcutText.textContent = tempStr;
@@ -1290,22 +1361,30 @@ function handleShortcutRecord(e) {
   const newShortcut = parts.join(' ');
 
   // APP-WIDE COLLISION DETECTION
+  const targetSlot = getSlotByKey(slotIndex);
   const conflict = checkAppWideShortcutConflict(newShortcut, `slot-${slotIndex}`);
   if (conflict.hasConflict) {
+    const cardShortcut = document.querySelector(`.slot-card[data-slot="${slotIndex}"] .shortcut-text`);
     if (display) {
       display.textContent = "Conflict!";
       setTimeout(() => {
-        if (display && state.slots[slotIndex]) display.textContent = state.slots[slotIndex].shortcut;
+        if (display && targetSlot) display.textContent = targetSlot.shortcut || 'Not set';
+      }, 1500);
+    }
+    if (cardShortcut) {
+      cardShortcut.textContent = "Conflict!";
+      setTimeout(() => {
+        if (cardShortcut && targetSlot) cardShortcut.textContent = targetSlot.shortcut || 'No shortcut';
       }, 1500);
     }
     if (slotIndex === state.currentSlotIndex) {
       if (elements.activeShortcutText) elements.activeShortcutText.textContent = "Conflict!";
       setTimeout(() => {
-        if (elements.activeShortcutText && state.slots[slotIndex]) elements.activeShortcutText.textContent = state.slots[slotIndex].shortcut;
+        if (elements.activeShortcutText && targetSlot) elements.activeShortcutText.textContent = targetSlot.shortcut || 'No shortcut';
       }, 1500);
     }
     stopListening(false);
-    alert(`This shortcut is already used by ${conflict.conflictingFeature}.`);
+    alert(`This shortcut is already in use by ${conflict.conflictingFeature}. Please use another shortcut.`);
     return;
   }
   
@@ -1440,6 +1519,7 @@ async function simulateTyping() {
   }
 }
 
+// Screen recording & screenshot visibility toggle
 function initScreenCaptureSetting() {
   const toggle = document.getElementById('screen-capture-toggle');
   const isVisibleInCapture = localStorage.getItem('ghosttype_visible_in_capture') === 'true';
@@ -1498,8 +1578,10 @@ function setupEventListeners() {
   // Restore Defaults settings action
   elements.restoreBtn.addEventListener('click', () => {
     state.slots = JSON.parse(JSON.stringify(DEFAULT_SLOTS));
+    state.aiSlot = { ...DEFAULT_AI_SLOT };
+    state.currentSlotIndex = 0;
     saveState();
-    updateSettingsShortcutsUI();
+    renderSlots();
 
     // Reset WPS to 0.5 as default
     updateWPSSetting(0.5, true);
@@ -1557,35 +1639,6 @@ function setupEventListeners() {
     } else {
       startListening(slotIndex);
     }
-  });
-
-  // Edit Shortcut click listeners in settings
-  elements.editBtns.forEach(btn => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const slotIndex = parseInt(btn.getAttribute('data-edit-slot'), 10);
-      
-      if (state.isRecording && state.recordingSlotIndex === slotIndex) {
-        stopListening(false);
-      } else {
-        startListening(slotIndex);
-      }
-    });
-  });
-  
-  // Keyboard Shortcut Rows clicking also triggers edit
-  elements.shortcutRows.forEach((row) => {
-    row.addEventListener('click', (e) => {
-      if (e.target.tagName === 'BUTTON') return;
-      const slotIndex = parseInt(row.getAttribute('data-slot-row'), 10);
-      if (!isNaN(slotIndex)) {
-        if (state.isRecording && state.recordingSlotIndex === slotIndex) {
-          stopListening(false);
-        } else {
-          startListening(slotIndex);
-        }
-      }
-    });
   });
 
   // Primary Start Typing Button click
