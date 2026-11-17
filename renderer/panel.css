@@ -959,7 +959,6 @@ textarea.inset-field {
   transform: translateX(18px);
 }
 
-
 /* Dynamic Slots & Custom Shortcut Modal */
 .slot-header-actions {
   display: flex;
@@ -1026,7 +1025,7 @@ textarea.inset-field {
   line-height: 1.35;
 }
 
-/* Modal overlay for centered prompts */
+/* Modal overlay for centered prompts (Custom Shortcut, etc.) */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -1042,29 +1041,6 @@ textarea.inset-field {
 
 .modal-card {
   box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
-}
-
-/* AI "Move to" horizontal scrollable track */
-#ai-selection-popover {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.ai-popover-track {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  gap: 4px;
-  overflow-x: auto;
-  overflow-y: hidden;
-  max-width: 316px;
-  padding: 2px;
-}
-
-.ai-popover-slot-btn {
-  flex: 0 0 auto;
 }
 
 /* Clickable shortcut label directly inside slot card */
@@ -1090,4 +1066,41 @@ textarea.inset-field {
   background: rgba(212, 154, 55, 0.25);
   color: inherit;
   font-weight: 600;
+}
+
+/* AI "Move to" horizontal scrollable track (shows ~10 slots, scrolls for 11+ with hidden scrollbar) */
+#ai-selection-popover {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ai-popover-track {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 316px;
+  padding: 2px;
+  scrollbar-width: none;
+}
+
+.ai-popover-track::-webkit-scrollbar {
+  display: none;
+}
+
+.ai-popover-slot-btn {
+  flex: 0 0 auto;
+}
+
+/* Hide scrollbars globally while preserving smooth trackpad/wheel scrolling */
+* {
+  scrollbar-width: none;
+}
+
+*::-webkit-scrollbar {
+  display: none;
 }
