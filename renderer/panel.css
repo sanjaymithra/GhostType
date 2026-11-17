@@ -1066,3 +1066,28 @@ textarea.inset-field {
 .ai-popover-slot-btn {
   flex: 0 0 auto;
 }
+
+/* Clickable shortcut label directly inside slot card */
+.slot-card .shortcut-text {
+  display: inline-block;
+  cursor: pointer;
+  padding: 2px 6px;
+  margin-left: -6px;
+  border-radius: 6px;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.slot-card .shortcut-text:hover {
+  background: rgba(0, 0, 0, 0.08);
+}
+
+.sage .slot-card .shortcut-text:hover,
+.lavender .slot-card .shortcut-text:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.slot-card .shortcut-text.recording {
+  background: rgba(212, 154, 55, 0.25);
+  color: inherit;
+  font-weight: 600;
+}

@@ -341,6 +341,15 @@ function renderSlots() {
     const subtitleDiv = document.createElement('div');
     subtitleDiv.className = 'card-subtitle shortcut-text';
     subtitleDiv.textContent = slot.shortcut || 'No shortcut';
+    subtitleDiv.title = 'Click to edit shortcut';
+    subtitleDiv.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (state.isRecording && state.recordingSlotIndex === index) {
+        stopListening(false);
+      } else {
+        startListening(index);
+      }
+    });
 
     infoDiv.appendChild(titleDiv);
     infoDiv.appendChild(subtitleDiv);
