@@ -6,9 +6,7 @@ It exists to bypass the clipboard entirely. Instead of pasting (which can trigge
 
 ## Demo
 
-<video src="https://github.com/sanjaymithra/GhostType/releases/download/v1.2.0/GhostType-Demo.mp4" controls width="100%"></video>
-
-> If the inline player doesn't load in your viewer, [watch or download the demo video](https://github.com/sanjaymithra/GhostType/releases/download/v1.2.0/GhostType-Demo.mp4).
+![GhostType Demo](./assets/ghosttype-demo.gif)
 
 ## Features (v1.2.0)
 
